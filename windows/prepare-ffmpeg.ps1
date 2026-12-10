@@ -31,6 +31,8 @@ if($fingerprints -notcontains "FCF986EA15E6E293A5644F10B4322F04D67658D8"){throw 
 if($LASTEXITCODE -ne 0){throw "FFmpeg source signature verification failed"}
 Copy-Item $key (Join-Path $root "external\ffmpeg-devel.asc") -Force
 $env:MSYS2_ROOT=$MSYS2Root
+$env:MSYSTEM="UCRT64"
+$env:CHERE_INVOKING="1"
 $env:PATH="$(Join-Path $MSYS2Root 'ucrt64\bin');$(Join-Path $MSYS2Root 'usr\bin');$env:PATH"
 $script=& $cygpath -u (Join-Path $PSScriptRoot "build-ffmpeg.sh")
 $rootPosix=& $cygpath -u $root

@@ -12,10 +12,11 @@ if(-not(Get-Command cmake -ErrorAction SilentlyContinue) -or -not(Get-Command ni
 if(-not $MSYS2Root){throw "Set MSYS2_ROOT to the MSYS2 installation root; its UCRT64 objdump is required for dependency auditing."}
 if(-not(Test-Path (Join-Path $MSYS2Root "ucrt64\bin\objdump.exe"))){throw "MSYS2 UCRT64 objdump.exe is missing."}
 $Source=(Resolve-Path $Source).Path
+$env:MSYS2_ROOT=$MSYS2Root
 $env:PATH="$MSYS2Root\ucrt64\bin;$MSYS2Root\usr\bin;$env:PATH"
 & (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source
 if($? -eq $false){throw "Upstream Windows patching failed"}
-& (Join-Path $PSScriptRoot "prepare-ffmpeg.ps1") -SourceRoot $Source
+& (Join-Path $PSScriptRoot "prepare-ffmpeg.ps1") -SourceRoot $Source -Output $Output -MSYS2Root $MSYS2Root
 Push-Location (Join-Path $Source "external\borealis")
 try {
  git submodule update --init --depth 1 library/lib/extern/SDL

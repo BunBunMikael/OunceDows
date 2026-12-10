@@ -16,25 +16,24 @@ $key="BC26F752D25B92CE272E0F44F7FD5492264BB9D0"
 if($LASTEXITCODE -ne 0){throw "Could not retrieve the official devkitPro package-signing key"}
 & $bash -lc "pacman-key --lsign-key $key"
 if($LASTEXITCODE -ne 0){throw "Could not locally sign the official devkitPro package key"}
-# The keyring and package archives use devkitPro's documented build-script user agent.
+# The official keyring archive is served with devkitPro's build-script user agent.
 $keyring=Join-Path $env:TEMP "devkitpro-keyring.pkg.tar.xz"
 Invoke-WebRequest "https://downloads.devkitpro.org/devkitpro-keyring.pkg.tar.xz" -UserAgent "dkp-buildscript" -OutFile $keyring
 $keyringPosix=& (Join-Path $MSYS2Root "usr\bin\cygpath.exe") -u $keyring
 & $bash -lc "pacman -U --noconfirm '$keyringPosix'"
 if($LASTEXITCODE -ne 0){throw "Could not install the official devkitPro keyring"}
 
-# Cloudflare rejects pacman's native repository-database request on hosted runners.
-# Use a normal browser UA for database synchronization, then switch back to the
-# devkitPro-specific UA for signed package archive downloads.
+# devkitPro's maintainer documents dkp-pacman as the repository downloader
+# identity. Cloudflare has returned 403 to default requests and curl has
+# produced inconsistent results even with a custom user agent. Use wget with
+# the documented agent for both database and package transfers.
 $confText=[IO.File]::ReadAllText($conf)
 $nl=[Environment]::NewLine
-$browserUA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-$browserXfer='XferCommand = /usr/bin/curl -A "'+$browserUA+'" --retry 3 --retry-delay 2 -L -C - -f -o %o %u'
-$dkpXfer='XferCommand = /usr/bin/curl -A dkp-buildscript --retry 3 --retry-delay 2 -L -C - -f -o %o %u'
+$dkpXfer='XferCommand = /usr/bin/wget -U "dkp-pacman" --passive-ftp -c -O %o %u'
 if([regex]::IsMatch($confText,'(?m)^XferCommand\s*=')){
- $confText=[regex]::Replace($confText,'(?m)^XferCommand\s*=.*$',$browserXfer,1)
+ $confText=[regex]::Replace($confText,'(?m)^XferCommand\s*=.*$',[System.Text.RegularExpressions.MatchEvaluator]{param($m) $dkpXfer},1)
 }else{
- $confText=$confText.Replace("[options]","[options]"+$nl+$browserXfer)
+ $confText=$confText.Replace("[options]","[options]"+$nl+$dkpXfer)
 }
 if(-not $confText.Contains("[dkp-libs]")){
  $confText=$confText.TrimEnd()+$nl+$nl+'[dkp-libs]'+$nl+'Server = https://downloads.devkitpro.org/packages'+$nl
@@ -43,12 +42,16 @@ if(-not $confText.Contains("[dkp-windows]")){
  $confText=$confText.TrimEnd()+$nl+$nl+'[dkp-windows]'+$nl+'Server = https://downloads.devkitpro.org/packages/windows'+$nl
 }
 [IO.File]::WriteAllText($conf,$confText,(New-Object System.Text.UTF8Encoding($false)))
+
+# Clear stale partial devkitPro database transfers before retrying.
+$syncDir=Join-Path $MSYS2Root "var\lib\pacman\sync"
+if(Test-Path $syncDir){
+ Get-ChildItem $syncDir -File -Filter "dkp-*.db.part" -ErrorAction SilentlyContinue | Remove-Item -Force
+ Get-ChildItem $syncDir -File -Filter "dkp-*.db.sig.part" -ErrorAction SilentlyContinue | Remove-Item -Force
+}
 & $bash -lc "pacman -Sy --noconfirm"
 if($LASTEXITCODE -ne 0){throw "Could not synchronize devkitPro package repositories"}
 
-$confText=[IO.File]::ReadAllText($conf)
-$confText=[regex]::Replace($confText,'(?m)^XferCommand\s*=.*$',$dkpXfer,1)
-[IO.File]::WriteAllText($conf,$confText,(New-Object System.Text.UTF8Encoding($false)))
 & $bash -lc "pacman -S --needed --noconfirm switch-dev devkitA64 dkp-toolchain-vars libnx deko3d switch-tools switch-mesa switch-libdrm_nouveau switch-sdl2"
 if($LASTEXITCODE -ne 0){throw "Could not install the Switch development toolchain"}
 

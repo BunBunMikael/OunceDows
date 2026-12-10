@@ -34,14 +34,8 @@ if($LASTEXITCODE -ne 0){throw "Could not install the Switch development toolchai
 $env:DEVKITPRO=Join-Path $MSYS2Root "opt\devkitpro"
 $env:DEVKITA64=Join-Path $env:DEVKITPRO "devkitA64"
 $env:PATH="$(Join-Path $env:DEVKITPRO 'tools\bin');$(Join-Path $env:DEVKITA64 'bin');$env:PATH"
-$required=@(
- (Join-Path $env:DEVKITA64 "bin\aarch64-none-elf-gcc.exe"),
- (Join-Path $env:DEVKITPRO "tools\bin\npdmtool.exe"),
- (Join-Path $env:DEVKITPRO "tools\bin\nacptool.exe"),
- (Join-Path $env:DEVKITPRO "tools\bin\elf2nro.exe"),
- (Join-Path $env:DEVKITPRO "tools\bin\elf2nso.exe")
-)
-foreach($file in $required){if(-not(Test-Path $file)){throw "Required devkitPro executable is missing after installation: $file"}}
+$required=@("aarch64-none-elf-gcc","npdmtool","nacptool","elf2nro","elf2nso")
+foreach($tool in $required){if(-not(Get-Command $tool -ErrorAction SilentlyContinue)){throw "Required devkitPro executable is missing after installation: $tool"}}
 if($env:GITHUB_ENV){
  $nl=[Environment]::NewLine
  $envText="DEVKITPRO=$env:DEVKITPRO"+$nl+"DEVKITA64=$env:DEVKITA64"+$nl

@@ -18,7 +18,9 @@ try {
  git -C $uam fetch --quiet origin
  git -C $uam checkout --quiet --force $commit
  git -C $uam clean --quiet -fdx -e build
- git -C $uam apply tools/shaders/uam/o2n-uam.patch
+ $patchPath=Join-Path $root "tools\shaders\uam\o2n-uam.patch"
+ git -C $uam apply $patchPath
+ if($LASTEXITCODE -ne 0){throw "Applying the upstream Ounce2NX uam patch failed"}
  $patch=(Get-FileHash tools/shaders/uam/o2n-uam.patch -Algorithm SHA256).Hash.ToLower()
  [IO.File]::WriteAllText((Join-Path $uam "source\o2n_id.h"),('#define O2N_UAM_ID "{0}"' -f $patch),(New-Object System.Text.UTF8Encoding($false)))
  if(-not(Test-Path (Join-Path $uam "build\build.ninja"))){

@@ -15,7 +15,7 @@ $key="BC26F752D25B92CE272E0F44F7FD5492264BB9D0"
 # Use the official devkitPro keyring maintained on GitHub. pkg.devkitpro.org
 # is Cloudflare-protected and blocks non-browser CI clients.
 $keyring=Join-Path $env:TEMP "devkitpro.gpg"
-Invoke-WebRequest "https://raw.githubusercontent.com/devkitPro/devkitpro-keyring/master/devkitpro.gpg" -OutFile $keyring
+Invoke-WebRequest "https://raw.githubusercontent.com/devkitPro/devkitpro-keyring/ed77f4db0fb9dbc7dcaa9aa3f5a4d981dac07832/devkitpro.gpg" -OutFile $keyring
 $keyringPosix=& (Join-Path $MSYS2Root "usr\bin\cygpath.exe") -u $keyring
 & $bash -lc "pacman-key --add '$keyringPosix'"
 if($LASTEXITCODE -ne 0){throw "Could not import the official devkitPro public keyring"}

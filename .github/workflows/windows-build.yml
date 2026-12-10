@@ -102,13 +102,16 @@ jobs:
       - name: Install devkitPro Switch toolchain
         shell: pwsh
         run: |
-          $env:MSYS2_ROOT = "C:\\msys64"
+          $pacmanPath = (Get-Command pacman.exe -ErrorAction Stop).Source
+          $env:MSYS2_ROOT = Split-Path (Split-Path (Split-Path $pacmanPath -Parent) -Parent) -Parent
+          Write-Host "Using MSYS2 at $env:MSYS2_ROOT"
           .\\windows\\setup-devkitpro.ps1 -MSYS2Root $env:MSYS2_ROOT
           if (-not $?) { throw "devkitPro setup failed" }
       - name: Build toolkit and complete Windows application
         shell: pwsh
         run: |
-          $env:MSYS2_ROOT = "C:\\msys64"
+          $pacmanPath = (Get-Command pacman.exe -ErrorAction Stop).Source
+          $env:MSYS2_ROOT = Split-Path (Split-Path (Split-Path $pacmanPath -Parent) -Parent) -Parent
           $env:MSYSTEM = "UCRT64"
           $env:CHERE_INVOKING = "1"
           $env:PATH = "$env:MSYS2_ROOT\\ucrt64\\bin;$env:MSYS2_ROOT\\usr\\bin;$env:DEVKITPRO\\tools\\bin;$env:DEVKITA64\\bin;$env:PATH"

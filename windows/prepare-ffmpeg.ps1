@@ -65,7 +65,7 @@ FFmpeg configure:
   --extra-cflags=-I<PREFIX>/include --extra-ldflags=-L<PREFIX>/lib
 libvpx configure:
   --target=x86_64-win64-gcc --disable-examples --disable-unit-tests
-  --enable-vp9-highbitdepth --as=yasm
+  --enable-vp9-highbitdepth --enable-static --disable-shared --as=yasm
 The build deliberately does not enable GPL or nonfree FFmpeg components.
 The exact source archives, signature, public key, and build script are included.
 "@

@@ -58,10 +58,9 @@ fi
         --disable-autodetect --enable-libvpx --enable-static --disable-shared \
         --disable-debug --disable-doc --disable-ffplay --enable-ffmpeg --enable-ffprobe \
         --extra-cflags="-I$PREFIX/include" --extra-ldflags="-L$PREFIX/lib"
-    if grep -q '^CONFIG_GPL=yes' config.mak || grep -q '^CONFIG_NONFREE=yes' config.mak; then
-        echo "build-ffmpeg: refusing a GPL/nonfree configuration" >&2
-        exit 1
-    fi
+    grep -qx 'CONFIG_GPL=no' config.mak || { echo "build-ffmpeg: GPL components are enabled" >&2; exit 1; }
+    grep -qx 'CONFIG_NONFREE=no' config.mak || { echo "build-ffmpeg: nonfree components are enabled" >&2; exit 1; }
+    grep -qx 'CONFIG_LIBVPX=yes' config.mak || { echo "build-ffmpeg: libvpx was not enabled" >&2; exit 1; }
     make -j"${NUMBER_OF_PROCESSORS:-4}"
     make install
 )
@@ -74,5 +73,5 @@ cp "$VPX_SRC/LICENSE" "$OUT/libvpx-LICENSE"
 cp "$FFMPEG_SRC/README.md" "$OUT/FFmpeg-README"
 "$OUT/bin/ffmpeg.exe" -hide_banner -encoders 2>&1 | grep -q 'libvpx-vp9'
 "$OUT/bin/ffprobe.exe" -version >/dev/null
-"$OUT/bin/ffmpeg.exe" -L 2>&1 | grep -q 'GNU Lesser General Public License'
+"$OUT/bin/ffmpeg.exe" -version >/dev/null
 echo "build-ffmpeg: built LGPL FFmpeg $FFMPEG_VERSION with libvpx VP9 at $OUT"

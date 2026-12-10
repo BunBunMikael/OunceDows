@@ -33,6 +33,7 @@ $packages=@(
  "mingw-w64-x86_64-zlib",
  "mingw-w64-ucrt-x86_64-make",
  "git",
+ "make",
  "patch",
  "coreutils",
  "tar",

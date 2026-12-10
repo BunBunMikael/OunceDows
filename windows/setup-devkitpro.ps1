@@ -22,11 +22,15 @@ if($LASTEXITCODE -ne 0){throw "Could not import the official devkitPro public ke
 & $bash -lc "pacman-key --lsign-key $key"
 if($LASTEXITCODE -ne 0){throw "Could not locally sign the pinned devkitPro master key"}
 $confText=[IO.File]::ReadAllText($conf)
+$confText=$confText.Replace("https://pkg.devkitpro.org/packages","https://downloads.devkitpro.org/packages")
+$nl=[Environment]::NewLine
 if(-not $confText.Contains("[dkp-libs]")){
- $nl=[Environment]::NewLine
- $confText=$confText.TrimEnd()+$nl+$nl+'[dkp-libs]'+$nl+'Server = https://downloads.devkitpro.org/packages'+$nl+$nl+'[dkp-windows]'+$nl+'Server = https://downloads.devkitpro.org/packages/windows/$arch/'+$nl
- [IO.File]::WriteAllText($conf,$confText,(New-Object System.Text.UTF8Encoding($false)))
+ $confText=$confText.TrimEnd()+$nl+$nl+'[dkp-libs]'+$nl+'Server = https://downloads.devkitpro.org/packages'+$nl
 }
+if(-not $confText.Contains("[dkp-windows]")){
+ $confText=$confText.TrimEnd()+$nl+$nl+'[dkp-windows]'+$nl+'Server = https://downloads.devkitpro.org/packages/windows/$arch/'+$nl
+}
+[IO.File]::WriteAllText($conf,$confText,(New-Object System.Text.UTF8Encoding($false)))
 & $bash -lc "pacman -Sy --noconfirm"
 if($LASTEXITCODE -ne 0){throw "Could not synchronize devkitPro package repositories"}
 & $bash -lc "pacman -S --needed --noconfirm switch-dev devkitA64 dkp-toolchain-vars libnx deko3d switch-tools switch-mesa switch-libdrm_nouveau switch-sdl2"

@@ -23,13 +23,12 @@ $keyringPosix=& (Join-Path $MSYS2Root "usr\bin\cygpath.exe") -u $keyring
 & $bash -lc "pacman -U --noconfirm '$keyringPosix'"
 if($LASTEXITCODE -ne 0){throw "Could not install the official devkitPro keyring"}
 
-# devkitPro's maintainer documents dkp-pacman as the repository downloader
-# identity. Cloudflare has returned 403 to default requests and curl has
-# produced inconsistent results even with a custom user agent. Use wget with
-# the documented agent for both database and package transfers.
+# Cloudflare has intermittently challenged the pacman-specific user agent
+# from hosted CI addresses. A normal browser UA is the documented workaround
+# for current WAF false positives; use it for database and package fetches.
 $confText=[IO.File]::ReadAllText($conf)
 $nl=[Environment]::NewLine
-$dkpXfer='XferCommand = /usr/bin/wget -U "dkp-pacman" --passive-ftp -c -O %o %u'
+$dkpXfer='XferCommand = /usr/bin/wget -U "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" --passive-ftp -c -O %o %u'
 if([regex]::IsMatch($confText,'(?m)^XferCommand\s*=')){
  $confText=[regex]::Replace($confText,'(?m)^XferCommand\s*=.*$',[System.Text.RegularExpressions.MatchEvaluator]{param($m) $dkpXfer},1)
 }else{

@@ -26,7 +26,13 @@ $actual=(Get-FileHash -Algorithm SHA256 -LiteralPath $tar).Hash.ToLowerInvariant
 if($actual -ne $sha){throw "Mbed TLS archive SHA-256 mismatch: expected $sha, got $actual"}
 if(Test-Path $mbed){Remove-Item -Recurse -Force $mbed}
 New-Item -ItemType Directory -Force $mbed | Out-Null
-tar -xzf $tar -C $mbed --strip-components=1
+# MSYS2 tar cannot interpret native drive-letter paths (for example D:\\a\\...). Convert both paths to POSIX form before invoking it.
+$cygpath=Join-Path $env:MSYS2_ROOT "usr\\bin\\cygpath.exe"
+if(-not(Test-Path $cygpath)){throw "MSYS2 cygpath.exe is missing"}
+$tarPosix=(& $cygpath -u $tar).Trim()
+$mbedPosix=(& $cygpath -u $mbed).Trim()
+if($LASTEXITCODE -ne 0 -or -not $tarPosix -or -not $mbedPosix){throw "Could not convert Mbed TLS paths for MSYS2"}
+& tar -xzf $tarPosix -C $mbedPosix --strip-components=1
 if($LASTEXITCODE -ne 0){throw "Mbed TLS source extraction failed"}
 $config=Join-Path $mbed "include\mbedtls\config.h"
 $c=Get-Content $config -Raw

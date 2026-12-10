@@ -55,13 +55,14 @@ $expectedParam="#define MBEDTLS_PARAM_FAILED( cond ) ((void) 0)"
 if(-not ($c.Contains($expectedParam))){throw "Mbed TLS parameter failure hook was not configured"}
 $configMk=Join-Path $src "src\config.mk"
 if(-not(Test-Path $configMk)){Copy-Item (Join-Path $src "src\config.mk.template") $configMk}
-$jobs=if($env:NUMBER_OF_PROCESSORS){$env:NUMBER_OF_PROCESSORS}else{"4"}
-make -C $mbed -j$jobs lib
+$jobs=[Math]::Max(1,[Math]::Min(8,[Environment]::ProcessorCount))
+# GNU make runs inside MSYS2, so pass its working directory in POSIX form.
+& make -C $mbedPosix "-j$jobs" lib
 if($LASTEXITCODE -ne 0){throw "Mbed TLS build failed"}
 Push-Location (Join-Path $src "src")
 try {
  Remove-Item *.o,hacbrewpack.exe -ErrorAction SilentlyContinue
- make -j$jobs hacbrewpack "INCLUDE=-I $mbed/include" "LIBDIR=$mbed/library"
+ & make "-j$jobs" hacbrewpack "INCLUDE=-I $mbedPosix/include" "LIBDIR=$mbedPosix/library"
  if($LASTEXITCODE -ne 0){throw "hacBrewPack build failed"}
  if(-not(Test-Path "hacbrewpack.exe")){throw "Expected native hacbrewpack.exe was not produced"}
  $syms=(& nm "hacbrewpack.exe" 2>&1 | Out-String)

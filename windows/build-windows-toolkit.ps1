@@ -17,6 +17,7 @@ foreach($tool in @("git","python","cmake","ninja","dotnet")) {
 }
 if(-not $env:DEVKITPRO){throw "DEVKITPRO must point to the Windows devkitPro installation."}
 if(-not(Test-Path (Join-Path $env:DEVKITPRO "devkitA64\bin\aarch64-none-elf-gcc.exe"))){throw "devkitA64 compiler missing"}
+$env:MSYS2_ROOT=$MSYS2Root
 $env:PATH="$ucrt;$MSYS2Root\usr\bin;$env:DEVKITPRO\tools\bin;$env:DEVKITPRO\devkitA64\bin;$env:PATH"
 if($Clean -and (Test-Path $Source)){Remove-Item -Recurse -Force $Source}
 if(-not(Test-Path (Join-Path $Source ".git"))){

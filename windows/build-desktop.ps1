@@ -51,7 +51,7 @@ try {
  Copy-Item $hbp.FullName $payload
  $commit=(git -C $Source rev-parse HEAD).Trim()
  $sourceZip=Join-Path $payload "source.zip"
- git -C $Source archive --format=zip --output=$sourceZip $commit
+ git -C $Source archive --format=zip --prefix="Ounce2NX-$commit/" --output=$sourceZip $commit
  if($LASTEXITCODE -ne 0){throw "Could not archive pinned upstream source"}
  $toolkitName=(Split-Path $ToolkitZip -Leaf)
  $hbpName=(Split-Path $hbp.FullName -Leaf)

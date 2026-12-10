@@ -39,16 +39,10 @@ def main():
  for rel,p in required: cp(p,rel)
  for p in xlate.rglob("*"):
   if p.is_file() and p.suffix.lower()!=".pdb": cp(p,"external/xlate/"+p.relative_to(xlate).as_posix())
- py=root/"external/python"
- if not (py/"python.exe").is_file(): raise SystemExit("external/python/python.exe missing: provide relocatable CPython before packaging")
- for p in py.rglob("*"):
-  if p.is_file(): cp(p,"python/"+p.relative_to(py).as_posix())
  lic=root/"build/toolkit-licenses"
  if not lic.is_dir(): raise SystemExit("build/toolkit-licenses missing; run upstream license collector")
  for p in lic.rglob("*"):
   if p.is_file(): cp(p,"build/licenses/"+p.relative_to(lic).as_posix())
- pylic=py/"LICENSE.txt"
- if pylic.is_file(): cp(pylic,"build/licenses/python/LICENSE.txt")
  if a.msys2_root:
   mlic=a.msys2_root/"ucrt64/share/licenses"
   if mlic.is_dir():

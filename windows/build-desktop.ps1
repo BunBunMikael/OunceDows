@@ -60,8 +60,8 @@ try {
  $pythonSource=Join-Path $Source "external\python"
  if(-not(Test-Path (Join-Path $pythonSource "python.exe"))){throw "Bundled Python runtime is missing; run prepare-python-runtime.ps1 first"}
  Copy-Item $pythonSource (Join-Path $payload "python") -Recurse
- $ffmpegSource=Join-Path $Source "externalfmpeg"
- if(-not(Test-Path (Join-Path $ffmpegSource "binfmpeg.exe"))){throw "Bundled FFmpeg missing"}
+ $ffmpegSource=Join-Path $Source "external\ffmpeg"
+ if(-not(Test-Path (Join-Path $ffmpegSource "bin\ffmpeg.exe"))){throw "Bundled FFmpeg missing"}
  Copy-Item $ffmpegSource (Join-Path $payload "ffmpeg") -Recurse
  $ffmpegSourceZip=Get-ChildItem $Output -Filter "ffmpeg-source-8.0.4-libvpx-1.15.2.zip" | Select-Object -First 1
  if(-not $ffmpegSourceZip){throw "Corresponding LGPL FFmpeg/libvpx source archive is missing"}
@@ -80,7 +80,7 @@ try {
  $ffmpegSourceName=(Split-Path $ffmpegSourceZip.FullName -Leaf)
  $doc=@{owner="traumzip";repo="Ounce2NX";ref=$commit;commit=$commit;python="cpython-3.13.17-windows-x86_64";source="source.zip";source_sha256=(& $sha $sourceZip);toolkit=$toolkitName;toolkit_sha256=(& $sha (Join-Path $payload $toolkitName));hacbrewpack_source=$hbpName;hacbrewpack_source_sha256=(& $sha (Join-Path $payload $hbpName));ffmpeg_source=$ffmpegSourceName;ffmpeg_source_sha256=(& $sha (Join-Path $payload $ffmpegSourceName))}
  [IO.File]::WriteAllText((Join-Path $payload "payload.json"),($doc | ConvertTo-Json -Depth 5),(New-Object System.Text.UTF8Encoding($false)))
- $auditArgs=@("--root",$stage,"--objdump",(Join-Path $MSYS2Root "ucrt64\bin\objdump.exe"),"--search",(Join-Path $MSYS2Root "ucrt64\bin"),"--manifest",(Join-Path $stage "pe-dependencies.json"))
+ $auditArgs=@("--root",$stage,"--objdump",(Join-Path $MSYS2Root "ucrt64\bin\objdump.exe"),"--search",(Join-Path $MSYS2Root "ucrt64\bin"),"--search",(Join-Path $env:SystemRoot "System32"),"--manifest",(Join-Path $stage "pe-dependencies.json"))
  if($env:VCToolsRedistDir){$crt=Join-Path $env:VCToolsRedistDir "x64\Microsoft.VC143.CRT";if(Test-Path $crt){$auditArgs+=@("--search",$crt)}}
  python (Join-Path $PSScriptRoot "audit-pe-dependencies.py") @auditArgs
  if($LASTEXITCODE -ne 0){throw "GUI PE dependency audit failed"}

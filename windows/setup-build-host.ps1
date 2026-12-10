@@ -47,5 +47,5 @@ if($LASTEXITCODE -ne 0){throw "MSYS2 base update failed; close terminals and rer
 & $bash -lc ("pacman -S --needed --noconfirm " + ($packages -join " "))
 if($LASTEXITCODE -ne 0){throw "MSYS2 UCRT64 dependency installation failed"}
 Write-Host "MSYS2 UCRT64 build tools installed at $MSYS2Root"
-Write-Host "Install Windows devkitPro separately and set DEVKITPRO; it supplies the Switch cross-compiler and Switch libraries."
+Write-Host "Run windows/setup-devkitpro.ps1 after this script to install the Switch cross-compiler and libraries."
 Write-Host "Install the .NET 10 SDK on the build host; the native Windows GUI is compiled with UCRT64 MinGW."

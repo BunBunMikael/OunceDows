@@ -28,7 +28,7 @@ $config=Join-Path $mbed "include\mbedtls\config.h"
 $c=Get-Content $config -Raw
 $c=$c.Replace("//#define MBEDTLS_CMAC_C","#define MBEDTLS_CMAC_C").Replace("//#define MBEDTLS_CHECK_PARAMS","#define MBEDTLS_CHECK_PARAMS")
 $c=$c.Replace("//#define MBEDTLS_PARAM_FAILED( cond ) assert( cond )","#define MBEDTLS_PARAM_FAILED( cond ) ((void) 0)")
-Set-Content -NoNewline -Encoding utf8 $config $c
+[IO.File]::WriteAllText($config,$c,(New-Object System.Text.UTF8Encoding($false)))
 if(-not(Test-Path (Join-Path $src "src\config.mk"))){Copy-Item (Join-Path $src "src\config.mk.template") (Join-Path $src "src\config.mk")}
 make -C $mbed -j$env:NUMBER_OF_PROCESSORS lib
 if($LASTEXITCODE -ne 0){throw "Mbed TLS build failed"}

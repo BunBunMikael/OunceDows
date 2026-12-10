@@ -43,9 +43,7 @@ builds the Switch-targeted runtime and settings NRO, builds the native shader
 compiler and self-contained .NET translator, prepares the relocatable Python
 runtime, collects license texts, audits PE imports and emits the toolkit ZIP.
 
-The desktop build creates the Windows GUI, stages the initial setup payload
-(source archive, toolkit ZIP, Python runtime and FFmpeg), and audits GUI PE
-imports.
+The desktop build creates the Windows GUI, builds FFmpeg from its signed LGPL source with pinned libvpx, stages the initial setup payload (upstream source archive, toolkit ZIP, Python runtime, FFmpeg binaries and corresponding FFmpeg/libvpx source archive), and audits GUI and Python-extension PE imports.
 
 ## Output
 

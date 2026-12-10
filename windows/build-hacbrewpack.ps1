@@ -28,7 +28,43 @@ tar -xzf $tar -C $mbed --strip-components=1
 $config=Join-Path $mbed "include\mbedtls\config.h"
 $c=Get-Content $config -Raw
 $c=$c.Replace("//#define MBEDTLS_CMAC_C","#define MBEDTLS_CMAC_C").Replace("//#define MBEDTLS_CHECK_PARAMS","#define MBEDTLS_CHECK_PARAMS")
-$c=$c.Replace("//#define MBEDTLS_PARAM_FAILED( cond ) assert( cond )","#define MBEDTLS_PARAM_FAILED( cond ) ((void) 0)")
+$paramPattern='(?m)^//#define MBEDTLS_PARAM_FAILED\( cond \) *assert\( cond \)[IO.File]::WriteAllText($config,$c,(New-Object System.Text.UTF8Encoding($false)))
+foreach($option in @("MBEDTLS_CMAC_C","MBEDTLS_CHECK_PARAMS","MBEDTLS_CIPHER_MODE_XTS","MBEDTLS_CIPHER_MODE_CTR","MBEDTLS_PKCS1_V21")){
+ if($c -notmatch "(?m)^#define $option$"){throw "Mbed TLS config did not enable $option"}
+}
+if($c -notmatch '(?m)^#define MBEDTLS_PARAM_FAILED\( cond \) \(\(void\) 0\)$'){throw "Mbed TLS parameter failure hook was not configured"}
+if(-not(Test-Path (Join-Path $src "src\config.mk"))){Copy-Item (Join-Path $src "src\config.mk.template") (Join-Path $src "src\config.mk")}
+make -C $mbed -j$env:NUMBER_OF_PROCESSORS lib
+if($LASTEXITCODE -ne 0){throw "Mbed TLS build failed"}
+Push-Location (Join-Path $src "src")
+try {
+ Remove-Item *.o,hacbrewpack.exe -ErrorAction SilentlyContinue
+ make -j$env:NUMBER_OF_PROCESSORS hacbrewpack "INCLUDE=-I $mbed/include" "LIBDIR=$mbed/library"
+ if($LASTEXITCODE -ne 0){throw "hacBrewPack build failed"}
+ if(-not(Test-Path "hacbrewpack.exe")){throw "Expected native hacbrewpack.exe was not produced"}
+ $syms=(& nm "hacbrewpack.exe" 2>&1 | Out-String)
+ if(-not $syms.Contains("mbedtls_platform_zeroize") -or $syms.Contains("mbedtls_gf128mul_x_ble")){throw "hacbrewpack is not linked against the pinned Mbed TLS $version build"}
+ Copy-Item "hacbrewpack.exe" (Join-Path $bin "hacbrewpack.exe") -Force
+} finally {Pop-Location}
+Set-Content (Join-Path $bin "hacbrewpack.exe.commit") $commit
+Set-Content (Join-Path $bin "hacbrewpack.exe.mbedtls") $version
+){throw "Mbed TLS parameter failure hook was not configured"}
+if(-not(Test-Path (Join-Path $src "src\config.mk"))){Copy-Item (Join-Path $src "src\config.mk.template") (Join-Path $src "src\config.mk")}
+make -C $mbed -j$env:NUMBER_OF_PROCESSORS lib
+if($LASTEXITCODE -ne 0){throw "Mbed TLS build failed"}
+Push-Location (Join-Path $src "src")
+try {
+ Remove-Item *.o,hacbrewpack.exe -ErrorAction SilentlyContinue
+ make -j$env:NUMBER_OF_PROCESSORS hacbrewpack "INCLUDE=-I $mbed/include" "LIBDIR=$mbed/library"
+ if($LASTEXITCODE -ne 0){throw "hacBrewPack build failed"}
+ if(-not(Test-Path "hacbrewpack.exe")){throw "Expected native hacbrewpack.exe was not produced"}
+ Copy-Item "hacbrewpack.exe" (Join-Path $bin "hacbrewpack.exe") -Force
+} finally {Pop-Location}
+Set-Content (Join-Path $bin "hacbrewpack.exe.commit") $commit
+Set-Content (Join-Path $bin "hacbrewpack.exe.mbedtls") $version
+
+if([regex]::Matches($c,$paramPattern).Count -ne 1){throw "Pinned Mbed TLS config.h parameter-hook line changed"}
+$c=[regex]::Replace($c,$paramPattern,'#define MBEDTLS_PARAM_FAILED( cond ) ((void) 0)')
 [IO.File]::WriteAllText($config,$c,(New-Object System.Text.UTF8Encoding($false)))
 foreach($option in @("MBEDTLS_CMAC_C","MBEDTLS_CHECK_PARAMS","MBEDTLS_CIPHER_MODE_XTS","MBEDTLS_CIPHER_MODE_CTR","MBEDTLS_PKCS1_V21")){
  if($c -notmatch "(?m)^#define $option$"){throw "Mbed TLS config did not enable $option"}

@@ -18,6 +18,7 @@ foreach($tool in @("git","python","cmake","ninja","dotnet")) {
 if(-not $env:DEVKITPRO){throw "DEVKITPRO must point to the Windows devkitPro installation."}
 if(-not(Test-Path (Join-Path $env:DEVKITPRO "devkitA64\bin\aarch64-none-elf-gcc.exe"))){throw "devkitA64 compiler missing"}
 $env:MSYS2_ROOT=$MSYS2Root
+$env:DEVKITPRO_WIN=$env:DEVKITPRO
 $env:PATH="$ucrt;$MSYS2Root\usr\bin;$env:DEVKITPRO\tools\bin;$env:DEVKITPRO\devkitA64\bin;$env:PATH"
 if($Clean -and (Test-Path $Source)){Remove-Item -Recurse -Force $Source}
 if(-not(Test-Path (Join-Path $Source ".git"))){
@@ -37,14 +38,14 @@ if($LASTEXITCODE -ne 0){throw "hacBrewPack build failed"}
 if($LASTEXITCODE -ne 0){throw "Shader toolchain build failed"}
 Push-Location $Source
 try {
- bash -lc "./scripts/bootstrap.sh"
+ bash -lc 'export DEVKITPRO="$(cygpath -u "$DEVKITPRO_WIN")"; ./scripts/bootstrap.sh'
  if($LASTEXITCODE -ne 0){throw "Upstream bootstrap failed"}
  Push-Location (Join-Path $Source "external\borealis")
  try {
   git submodule update --init --depth 1 library/lib/extern/SDL
   if($LASTEXITCODE -ne 0){throw "Borealis SDL2 submodule checkout failed"}
  } finally {Pop-Location}
- bash -lc "source scripts/env.sh && make app"
+ bash -lc 'export DEVKITPRO="$(cygpath -u "$DEVKITPRO_WIN")"; source scripts/env.sh && make app'
  if($LASTEXITCODE -ne 0){throw "Switch runtime/settings build failed"}
  cmake -S src/gui -B build/gui -G Ninja -DCMAKE_BUILD_TYPE=Release
  if($LASTEXITCODE -ne 0){throw "GUI configure failed"}

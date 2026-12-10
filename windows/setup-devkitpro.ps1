@@ -14,8 +14,6 @@ $env:PATH="$(Join-Path $MSYS2Root 'ucrt64\bin');$(Join-Path $MSYS2Root 'usr\bin'
 $key="BC26F752D25B92CE272E0F44F7FD5492264BB9D0"
 & $bash -lc "pacman-key --recv-keys $key --keyserver hkps://keyserver.ubuntu.com"
 if($LASTEXITCODE -ne 0){throw "Could not retrieve the devkitPro package-signing key"}
-& $bash -lc "pacman-key --list-keys $key"
-if($LASTEXITCODE -ne 0){throw "The pinned devkitPro package-signing key was not imported"}
 & $bash -lc "pacman-key --lsign-key $key"
 if($LASTEXITCODE -ne 0){throw "Could not locally sign the devkitPro package key"}
 $keyring=Join-Path $env:TEMP "devkitpro-keyring.pkg.tar.xz"

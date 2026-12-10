@@ -13,6 +13,8 @@ if(-not $MSYS2Root){throw "Set MSYS2_ROOT to the MSYS2 installation root; its UC
 if(-not(Test-Path (Join-Path $MSYS2Root "ucrt64\bin\objdump.exe"))){throw "MSYS2 UCRT64 objdump.exe is missing."}
 $Source=(Resolve-Path $Source).Path
 $env:MSYS2_ROOT=$MSYS2Root
+$env:MSYSTEM="UCRT64"
+$env:CHERE_INVOKING="1"
 $env:PATH="$MSYS2Root\ucrt64\bin;$MSYS2Root\usr\bin;$env:PATH"
 & (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source
 if($? -eq $false){throw "Upstream Windows patching failed"}

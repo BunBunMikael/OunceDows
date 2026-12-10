@@ -74,6 +74,7 @@ jobs:
           update: true
           install: >-
             git
+            make
             patch
             coreutils
             curl

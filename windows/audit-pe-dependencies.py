@@ -20,6 +20,11 @@ SYSTEM = re.compile(r"^(?:api-ms-win-[^.]+|ext-ms-win-[^.]+|kernel32|kernelbase|
                     r"(?:-[0-9]+)?\.dll$", re.I)
 
 def is_windows_system(name: str) -> bool:
+    # These are redistributable Visual C++ runtime components, not guaranteed
+    # on a clean Windows 10 installation even if present in the build host's
+    # System32 directory after Visual Studio setup.
+    if re.match(r"^(?:vcruntime|msvcp|concrt|mfc|vcomp)140(?:_\d+)?\.dll$", name, re.I):
+        return False
     if SYSTEM.match(name):
         return True
     system_root = Path(os.environ.get("SystemRoot", r"C:\Windows"))

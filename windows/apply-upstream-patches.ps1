@@ -22,8 +22,9 @@ fi
 '@
 $s=$s.Replace($old,$new.TrimEnd())
 $s=$s.Replace('cp "$UAM_SRC/build/uam" "$UAM_BIN.tmp"','cp "$UAM_OUTPUT" "$UAM_BIN.tmp"')
-$s=$s.Replace('aarch64) rid=linux-arm64 ;;','aarch64) rid=linux-arm64 ;;' + [Environment]::NewLine + '            Windows_NT) rid=win-x64 ;;')
+$s=$s.Replace('case "$(uname -m)" in','if [ "$OS" = "Windows_NT" ] || [[ "$OSTYPE" == msys* ]]; then rid=win-x64; else' + [Environment]::NewLine + '        case "$(uname -m)" in')
+$s=$s.Replace('        esac' + [Environment]::NewLine + '        # No ICU','        esac' + [Environment]::NewLine + '        fi' + [Environment]::NewLine + '        # No ICU')
 if(-not $s.Contains('UAM_OUTPUT=')){throw "Failed to apply Windows uam executable suffix patch"}
-if(-not $s.Contains('Windows_NT) rid=win-x64')){throw "Failed to apply win-x64 .NET RID patch"}
+if(-not $s.Contains('then rid=win-x64; else')){throw "Failed to apply win-x64 .NET RID patch"}
 [IO.File]::WriteAllText($shader,$s,(New-Object System.Text.UTF8Encoding($false)))
 Write-Host "Applied Windows compatibility changes to upstream Makefile and shader build script."

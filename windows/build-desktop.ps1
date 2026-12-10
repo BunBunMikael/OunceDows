@@ -2,7 +2,8 @@
 param(
  [string]$Source=(Join-Path $PSScriptRoot "..\work\Ounce2NX"),
  [string]$Output=(Join-Path $PSScriptRoot "..\dist"),
- [string]$MSYS2Root=$env:MSYS2_ROOT
+ [string]$MSYS2Root=$env:MSYS2_ROOT,
+ [string]$ToolkitZip=(Join-Path $Output "ounce2nx-toolkit-windows-x86_64.zip")
 )
 $ErrorActionPreference="Stop"
 Set-StrictMode -Version Latest
@@ -30,6 +31,26 @@ try {
  Copy-Item docs (Join-Path $stage "docs") -Recurse
  Copy-Item LICENSE (Join-Path $stage "LICENSE")
  Copy-Item docs\licences.md (Join-Path $stage "THIRD-PARTY-LICENSES.md")
+ # The GUI first-run bootstrap consumes the same payload contract as upstream's AppImage.
+ if(-not(Test-Path $ToolkitZip)){throw "Build the Windows toolkit first; missing $ToolkitZip"}
+ $payload=Join-Path $stage "payload"
+ New-Item -ItemType Directory -Force $payload | Out-Null
+ $pythonSource=Join-Path $Source "external\python"
+ if(-not(Test-Path (Join-Path $pythonSource "python.exe"))){throw "Bundled Python runtime is missing; run prepare-python-runtime.ps1 first"}
+ Copy-Item $pythonSource (Join-Path $payload "python") -Recurse
+ Copy-Item $ToolkitZip $payload
+ $hbp=Get-ChildItem $Output -Filter "hacbrewpack-source-*.zip" | Select-Object -First 1
+ if(-not $hbp){throw "GPL-compliant hacBrewPack source archive is missing from $Output"}
+ Copy-Item $hbp.FullName $payload
+ $commit=(git -C $Source rev-parse HEAD).Trim()
+ $sourceZip=Join-Path $payload "source.zip"
+ git -C $Source archive --format=zip --output=$sourceZip $commit
+ if($LASTEXITCODE -ne 0){throw "Could not archive pinned upstream source"}
+ $toolkitName=(Split-Path $ToolkitZip -Leaf)
+ $hbpName=(Split-Path $hbp.FullName -Leaf)
+ $sha={param($p)(Get-FileHash $p -Algorithm SHA256).Hash.ToLower()}
+ $doc=@{owner="traumzip";repo="Ounce2NX";ref=$commit;commit=$commit;python="cpython-3.13.17-windows-x86_64";source="source.zip";source_sha256=(& $sha $sourceZip);toolkit=$toolkitName;toolkit_sha256=(& $sha (Join-Path $payload $toolkitName));hacbrewpack_source=$hbpName;hacbrewpack_source_sha256=(& $sha (Join-Path $payload $hbpName))}
+ $doc | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $payload "payload.json") -Encoding utf8
  $auditArgs=@("--root",$stage,"--objdump",(Join-Path $MSYS2Root "ucrt64\bin\objdump.exe"),"--search",(Join-Path $MSYS2Root "ucrt64\bin"),"--manifest",(Join-Path $stage "pe-dependencies.json"))
  if($env:VCToolsRedistDir){$crt=Join-Path $env:VCToolsRedistDir "x64\Microsoft.VC143.CRT";if(Test-Path $crt){$auditArgs+=@("--search",$crt)}}
  python (Join-Path $PSScriptRoot "audit-pe-dependencies.py") @auditArgs

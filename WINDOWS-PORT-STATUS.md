@@ -36,3 +36,26 @@ The next implementation stages are:
 ## Important distinction
 
 The GUI is not the whole application. A Windows GUI executable without the engine, shader pipeline, Switch-targeted outputs, NSP packer, and their dependencies is not a functional OunceDows release.
+
+
+## Additional implementation committed
+
+- `windows/setup-build-host.ps1`: installs/configures MSYS2 UCRT64 build-host packages.
+- `windows/build-hacbrewpack.ps1`: checks out the pinned hacBrewPack source and Mbed TLS archive, verifies the archive SHA-256, and builds a Windows executable.
+- `windows/build-shader-tools.ps1`: builds the pinned patched uam compiler and publishes the translator self-contained for win-x64.
+- `windows/audit-pe-dependencies.py`: recursively audits PE imports, collects non-system DLLs, and fails on unresolved imports.
+- `windows/package-toolkit.py`: assembles the toolkit ZIP and requires all runtime/tool payloads before packaging.
+- `windows/build-windows-toolkit.ps1`: orchestrates the Switch toolchain, shader tools, runtime, settings NRO, licensing and packaging.
+- `windows/build-desktop.ps1`: builds and stages the native desktop GUI and audits its PE dependencies.
+- `.github/workflows/windows-build.yml`: performs static Python and PowerShell syntax validation on Windows runners.
+
+## Remaining blockers / work
+
+- The relocatable CPython distribution must be provisioned under `external/python`; the toolkit packer intentionally refuses to package without it.
+- The Windows hacBrewPack and uam builds need execution on a real Windows/MSYS2 UCRT64 host. Their compiler/linker behavior has not been verified here.
+- The GUI build needs a Windows x64 Visual Studio environment and a complete build/test pass.
+- The Switch build depends on the Windows devkitPro installation including libnx, deko3d and the required portlibs.
+- The end-to-end toolkit package and GUI package have not yet been generated or smoke-tested.
+- The workflow currently validates scripts only; it does not claim to build the full application in GitHub Actions.
+
+These files are implementation code and build orchestration, not evidence of a successful Windows binary build.

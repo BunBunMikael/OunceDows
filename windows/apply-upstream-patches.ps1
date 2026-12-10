@@ -22,6 +22,12 @@ fi
 '@
 $s=$s.Replace($old,$new.TrimEnd())
 $s=$s.Replace('cp "$UAM_SRC/build/uam" "$UAM_BIN.tmp"','cp "$UAM_OUTPUT" "$UAM_BIN.tmp"')
+$venv=@'
+VENV_PY="$VENV/bin/python3"
+if [ "$OS" = "Windows_NT" ] || [[ "$OSTYPE" == msys* ]]; then VENV_PY="$VENV/Scripts/python.exe"; fi
+'@
+$s=$s.Replace('if [ "$FORCE" = 1 ] || [ ! -x "$VENV/bin/python3" ]; then',$venv.TrimEnd() + [Environment]::NewLine + 'if [ "$FORCE" = 1 ] || [ ! -x "$VENV_PY" ]; then')
+$s=$s.Replace('"$VENV/bin/python3" -m pip install','"$VENV_PY" -m pip install')
 $s=$s.Replace('case "$(uname -m)" in','if [ "$OS" = "Windows_NT" ] || [[ "$OSTYPE" == msys* ]]; then rid=win-x64; else' + [Environment]::NewLine + '        case "$(uname -m)" in')
 $s=$s.Replace('        esac' + [Environment]::NewLine + '        # No ICU','        esac' + [Environment]::NewLine + '        fi' + [Environment]::NewLine + '        # No ICU')
 if(-not $s.Contains('UAM_OUTPUT=')){throw "Failed to apply Windows uam executable suffix patch"}

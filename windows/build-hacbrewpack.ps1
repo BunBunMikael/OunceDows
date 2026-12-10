@@ -69,17 +69,16 @@ try {
  if($LASTEXITCODE -ne 0 -or -not $srcPosix){throw "Could not convert hacBrewPack source path for MSYS2"}
  $mbedLibPosix="$mbedPosix/library"
  foreach($lib in @("libmbedtls.a","libmbedx509.a","libmbedcrypto.a")){
-  if(-not(Test-Path (Join-Path $mbed "library\\$lib"))){throw "Pinned Mbed TLS static library is missing: $lib"}
+  if(-not(Test-Path (Join-Path $mbed "library\$lib"))){throw "Pinned Mbed TLS static library is missing: $lib"}
  }
  # Use absolute archive paths so MSYS2 cannot accidentally resolve an unrelated
  # system-wide Mbed TLS import library before the pinned 2.16.12 build.
- $linkFlags="'$mbedLibPosix/libmbedtls.a' '$mbedLibPosix/libmbedx509.a' '$mbedLibPosix/libmbedcrypto.a'"
- & $bash -lc "cd '$srcPosix' && make -j$jobs hacbrewpack INCLUDE=-I$mbedPosix/include LIBDIR=$mbedLibPosix LDFLAGS=$linkFlags"
+ & $bash -lc "cd '$srcPosix' && make -j$jobs hacbrewpack INCLUDE=-I$mbedPosix/include LIBDIR=$mbedLibPosix LDFLAGS='$mbedLibPosix/libmbedtls.a $mbedLibPosix/libmbedx509.a $mbedLibPosix/libmbedcrypto.a'"
  if($LASTEXITCODE -ne 0){throw "hacBrewPack build failed"}
  if(-not(Test-Path "hacbrewpack.exe")){throw "Expected native hacbrewpack.exe was not produced"}
  $syms=(& nm -g --defined-only "hacbrewpack.exe" 2>&1 | Out-String)
  if($LASTEXITCODE -ne 0){throw "Could not inspect hacbrewpack link symbols"}
- if(-not [regex]::IsMatch($syms,'(?m)^[0-9A-Fa-f]+\\s+[Tt]\\s+_?mbedtls_platform_zeroize$')){
+ if(-not [regex]::IsMatch($syms,'(?m)^[0-9A-Fa-f]+\s+[Tt]\s+_?mbedtls_platform_zeroize$')){
   throw "hacbrewpack does not contain the Mbed TLS 2.16.12 zeroization implementation; linked symbol table: $syms"
  }
  Copy-Item "hacbrewpack.exe" (Join-Path $bin "hacbrewpack.exe") -Force

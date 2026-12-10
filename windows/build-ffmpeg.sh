@@ -33,7 +33,7 @@ fi
     cd "$VPX_SRC"
     ./configure --target=x86_64-win64-gcc --prefix="$PREFIX" \
         --disable-examples --disable-unit-tests --enable-vp9-highbitdepth --as=yasm
-    make -j"\${NUMBER_OF_PROCESSORS:-4}"
+    make -j"${NUMBER_OF_PROCESSORS:-4}"
     make install
 )
 
@@ -50,7 +50,7 @@ fi
         echo "build-ffmpeg: refusing a GPL/nonfree configuration" >&2
         exit 1
     fi
-    make -j"\${NUMBER_OF_PROCESSORS:-4}"
+    make -j"${NUMBER_OF_PROCESSORS:-4}"
     make install
 )
 

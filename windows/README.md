@@ -9,7 +9,7 @@ programs and carries a relocatable Python runtime in its first-run payload.
 Required build-host components:
 
 - Windows 10/11 x64.
-- Visual Studio 2022 x64 Native Tools PowerShell with the C++ workload.
+- MSYS2 UCRT64 GCC toolchain, CMake, Ninja and Python (installed by the setup script).
 - Windows devkitPro installation with devkitA64, libnx, deko3d and switch-tools.
 - .NET 10 SDK.
 - Git and Python 3.
@@ -33,7 +33,7 @@ Run the commands from this repository:
 
     .\windows\build-windows-toolkit.ps1
 
-Then, from Visual Studio 2022 x64 Native Tools PowerShell:
+Then, from PowerShell:
 
     .\windows\build-desktop.ps1
 

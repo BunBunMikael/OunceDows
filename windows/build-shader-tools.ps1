@@ -22,7 +22,9 @@ try {
  git -C $uam apply $patchPath
  if($LASTEXITCODE -ne 0){throw "Applying the upstream Ounce2NX uam patch failed"}
  $patch=(Get-FileHash tools/shaders/uam/o2n-uam.patch -Algorithm SHA256).Hash.ToLower()
- [IO.File]::WriteAllText((Join-Path $uam "source\o2n_id.h"),('#define O2N_UAM_ID "{0}"' -f $patch),(New-Object System.Text.UTF8Encoding($false)))
+ $uamSource=Join-Path $uam "source"
+ New-Item -ItemType Directory -Force -Path $uamSource | Out-Null
+ [IO.File]::WriteAllText((Join-Path $uamSource "o2n_id.h"),('#define O2N_UAM_ID "{0}"' -f $patch),(New-Object System.Text.UTF8Encoding($false)))
  if(-not(Test-Path (Join-Path $uam "build\build.ninja"))){
   meson setup --buildtype=release (Join-Path $uam "build") $uam
   if($LASTEXITCODE -ne 0){throw "Meson uam configure failed"}

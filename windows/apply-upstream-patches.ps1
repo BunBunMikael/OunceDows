@@ -9,6 +9,20 @@ $old='ifneq ($(wildcard $(abspath $(TOPDIR)/../external/bin/o2n-uam)),)'
 $new='ifneq ($(wildcard $(abspath $(TOPDIR)/../external/bin/o2n-uam) $(abspath $(TOPDIR)/../external/bin/o2n-uam.exe)),)'
 if($m.Contains($old)){$m=$m.Replace($old,$new);[IO.File]::WriteAllText($make,$m,(New-Object System.Text.UTF8Encoding($false)))}
 elseif(-not $m.Contains($new)){throw "Could not locate uam feature-detection line in app/Makefile"}
+$engine=Join-Path $root "src\gui\engine.cpp"
+$e=Get-Content $engine -Raw
+$oldEnv='    EnvList envs;'
+$newEnv=@'
+    EnvList envs;
+#ifdef _WIN32
+    if (!payloadDir().empty()) {
+        const char* oldPath = std::getenv("PATH");
+        envs.emplace_back("PATH", payloadDir() + "/ffmpeg/bin;" + (oldPath ? oldPath : ""));
+    }
+#endif
+'@
+if($e.Contains($oldEnv)){$e=$e.Replace($oldEnv,$newEnv.TrimEnd());[IO.File]::WriteAllText($engine,$e,(New-Object System.Text.UTF8Encoding($false)))}
+elseif(-not $e.Contains('payloadDir() + "/ffmpeg/bin;"')){throw "Could not patch GUI child-process PATH for bundled FFmpeg"}
 $shader=Join-Path $root "scripts\build-shader-tools.sh"
 $s=Get-Content $shader -Raw
 $old='UAM_BIN="$ROOT/external/bin/o2n-uam"'

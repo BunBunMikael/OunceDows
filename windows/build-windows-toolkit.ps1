@@ -52,7 +52,8 @@ try {
 & (Join-Path $PSScriptRoot "prepare-python-runtime.ps1") -SourceRoot $Source
 if($LASTEXITCODE -ne 0){throw "Bundled Python preparation failed"}
 $search=@($ucrt,(Join-Path $MSYS2Root "usr\bin"),(Join-Path $env:DEVKITPRO "tools\bin"))
-$args=@("--source",$Source,"--out",$Output,"--objdump",(Join-Path $ucrt "objdump.exe"))
+if($env:VCToolsRedistDir){$crt=Join-Path $env:VCToolsRedistDir "x64\Microsoft.VC143.CRT";if(Test-Path $crt){$search+= $crt}}
+$args=@("--source",$Source,"--out",$Output,"--objdump",(Join-Path $ucrt "objdump.exe"),"--msys2-root",$MSYS2Root)
 foreach($p in $search){$args+=@("--dll-search",$p)}
 python (Join-Path $PSScriptRoot "package-toolkit.py") @args
 if($LASTEXITCODE -ne 0){throw "Portable Windows toolkit packaging failed"}

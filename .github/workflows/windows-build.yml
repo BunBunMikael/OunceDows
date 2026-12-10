@@ -54,7 +54,7 @@ jobs:
             if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
           }
 
-  host-tools-build:
+  full-windows-build:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -75,6 +75,8 @@ jobs:
             tar
             xz
             gnupg
+            bison
+            flex
             mingw-w64-ucrt-x86_64-toolchain
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
@@ -83,91 +85,37 @@ jobs:
             mingw-w64-ucrt-x86_64-python-pip
             mingw-w64-ucrt-x86_64-python-mako
             mingw-w64-ucrt-x86_64-make
-            bison
-            flex
             mingw-w64-ucrt-x86_64-yasm
             mingw-w64-ucrt-x86_64-pkgconf
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Build native host tools and LGPL FFmpeg
+      - name: Install devkitPro Switch toolchain
         shell: pwsh
         run: |
-          $env:MSYS2_ROOT = "C:\msys64"
-          $env:MSYSTEM = "UCRT64"
-          $env:CHERE_INVOKING = "1"
-          $env:PATH = "$env:MSYS2_ROOT\ucrt64\bin;$env:MSYS2_ROOT\usr\bin;$env:PATH"
-          .\windows\apply-upstream-patches.ps1 -SourceRoot work\Ounce2NX
-          if (-not $?) { throw "Upstream Windows patches failed" }
-          .\windows\build-hacbrewpack.ps1 -SourceRoot work\Ounce2NX
-          if (-not $?) { throw "hacBrewPack build failed" }
-          .\windows\build-shader-tools.ps1 -SourceRoot work\Ounce2NX
-          if (-not $?) { throw "Shader tools build failed" }
-          .\windows\prepare-python-runtime.ps1 -SourceRoot work\Ounce2NX
-          if (-not $?) { throw "Bundled Python preparation failed" }
-          .\windows\prepare-ffmpeg.ps1 -SourceRoot work\Ounce2NX -Output dist -MSYS2Root $env:MSYS2_ROOT
-          if (-not $?) { throw "LGPL FFmpeg build failed" }
-      - name: Upload native host-tool artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-host-tools
-          path: |
-            work/Ounce2NX/external/bin/hacbrewpack.exe
-            work/Ounce2NX/external/bin/o2n-uam.exe
-            work/Ounce2NX/external/xlate/**
-            work/Ounce2NX/external/python/**
-            work/Ounce2NX/external/ffmpeg/**
-            dist/ffmpeg-source-8.0.4-libvpx-1.15.2.zip
-          if-no-files-found: error
-
-  gui-build:
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: traumzip/Ounce2NX
-          ref: 77a4656bf421d44cf13c8f24621562aef30b97c2
-          path: work/Ounce2NX
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            git
-            patch
-            mingw-w64-ucrt-x86_64-toolchain
-            mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-python
-      - name: Build native Windows GUI with UCRT64
+          $env:MSYS2_ROOT = "C:\\msys64"
+          .\\windows\\setup-devkitpro.ps1 -MSYS2Root $env:MSYS2_ROOT
+          if (-not $?) { throw "devkitPro setup failed" }
+      - name: Build toolkit and complete Windows application
         shell: pwsh
         run: |
-          $ErrorActionPreference = "Stop"
           $env:MSYS2_ROOT = "C:\\msys64"
           $env:MSYSTEM = "UCRT64"
           $env:CHERE_INVOKING = "1"
-          $env:PATH = "$env:MSYS2_ROOT\\ucrt64\\bin;$env:MSYS2_ROOT\\usr\\bin;$env:PATH"
-          .\\windows\\apply-upstream-patches.ps1 -SourceRoot work\\Ounce2NX
-          if (-not $?) { throw "Upstream Windows patches failed" }
-          Push-Location work\\Ounce2NX
-          try {
-            & "$env:MSYS2_ROOT\\usr\\bin\\bash.exe" -lc './scripts/fetch-borealis.sh'
-            if ($LASTEXITCODE -ne 0) { throw "Borealis fetch failed" }
-            git -C external/borealis submodule update --init --depth 1 library/lib/extern/SDL
-            if ($LASTEXITCODE -ne 0) { throw "Borealis SDL2 checkout failed" }
-            & "$env:MSYS2_ROOT\\usr\\bin\\bash.exe" -lc './scripts/fetch-pfd.sh'
-            if ($LASTEXITCODE -ne 0) { throw "PFD fetch failed" }
-            & "$env:MSYS2_ROOT\\usr\\bin\\bash.exe" -lc './scripts/fetch-fonts.sh'
-            if ($LASTEXITCODE -ne 0) { throw "Font fetch failed" }
-            cmake -S src/gui -B build/gui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_RC_COMPILER=windres -DO2N_GUI_SYSTEM_SDL2=OFF -DSDL_AUDIO=OFF
-            if ($LASTEXITCODE -ne 0) { throw "GUI CMake configuration failed" }
-            ninja -C build/gui ounce2nx-gui
-            if ($LASTEXITCODE -ne 0) { throw "Native GUI build failed" }
-          } finally { Pop-Location }
-      - name: Upload native GUI
+          $env:PATH = "$env:MSYS2_ROOT\\ucrt64\\bin;$env:MSYS2_ROOT\\usr\\bin;$env:DEVKITPRO\\tools\\bin;$env:DEVKITA64\\bin;$env:PATH"
+          .\\windows\\build-windows-toolkit.ps1 -Source work\\Ounce2NX -MSYS2Root $env:MSYS2_ROOT -Output dist
+          if (-not $?) { throw "Native Windows toolkit build failed" }
+          .\\windows\\build-desktop.ps1 -Source work\\Ounce2NX -MSYS2Root $env:MSYS2_ROOT -Output dist
+          if (-not $?) { throw "Native Windows desktop packaging failed" }
+      - name: Upload complete Windows distribution
         uses: actions/upload-artifact@v4
         with:
-          name: ounce-dows-native-gui
-          path: work/Ounce2NX/build/gui/ounce2nx-gui.exe
+          name: ounce-dows-windows-x64
+          path: |
+            dist/Ounce2NX-Windows-x64.zip
+            dist/ounce2nx-toolkit-windows-x86_64.zip
+            dist/hacbrewpack-source-*.zip
+            dist/ffmpeg-source-8.0.4-libvpx-1.15.2.zip
+            dist/pe-dependencies-toolkit.json
+            dist/pe-dependencies-desktop.json
           if-no-files-found: error

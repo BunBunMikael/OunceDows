@@ -19,6 +19,14 @@ SYSTEM = re.compile(r"^(?:api-ms-win-[^.]+|ext-ms-win-[^.]+|kernel32|kernelbase|
                     r"windowscodecs|wtsapi32|combase|iertutil|urlmon|clbcatq)"
                     r"(?:-[0-9]+)?\.dll$", re.I)
 
+def is_windows_system(name: str) -> bool:
+    if SYSTEM.match(name):
+        return True
+    system_root = Path(os.environ.get("SystemRoot", r"C:\Windows"))
+    return any((system_root / folder / name).is_file()
+               for folder in ("System32", "SysWOW64"))
+
+
 def imports(binary: Path, objdump: str) -> list[str]:
     p = subprocess.run([objdump, "-p", str(binary)], text=True, capture_output=True)
     if p.returncode:
@@ -47,7 +55,7 @@ def main() -> int:
         if binary in seen: continue
         seen.add(binary)
         for name in imports(binary,a.objdump):
-            if SYSTEM.match(name): continue
+            if is_windows_system(name): continue
             local=binary.parent/name
             found=local if local.is_file() else next((p/name for p in roots if (p/name).is_file()),None)
             if found is None:

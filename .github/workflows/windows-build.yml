@@ -129,32 +129,38 @@ jobs:
           repository: traumzip/Ounce2NX
           ref: 77a4656bf421d44cf13c8f24621562aef30b97c2
           path: work/Ounce2NX
-      - uses: actions/setup-python@v5
+      - uses: msys2/setup-msys2@v2
         with:
-          python-version: '3.12'
-      - uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
-      - name: Build native Windows GUI
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            patch
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+      - name: Build native Windows GUI with UCRT64
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          $env:MSYS2_ROOT = "C:\\msys64"
+          $env:MSYSTEM = "UCRT64"
           $env:CHERE_INVOKING = "1"
-          .\windows\apply-upstream-patches.ps1 -SourceRoot work\Ounce2NX
+          $env:PATH = "$env:MSYS2_ROOT\\ucrt64\\bin;$env:MSYS2_ROOT\\usr\\bin;$env:PATH"
+          .\\windows\\apply-upstream-patches.ps1 -SourceRoot work\\Ounce2NX
           if (-not $?) { throw "Upstream Windows patches failed" }
-          Push-Location work\Ounce2NX
+          Push-Location work\\Ounce2NX
           try {
-            bash -c './scripts/fetch-borealis.sh'
+            & "$env:MSYS2_ROOT\\usr\\bin\\bash.exe" -lc './scripts/fetch-borealis.sh'
             if ($LASTEXITCODE -ne 0) { throw "Borealis fetch failed" }
             git -C external/borealis submodule update --init --depth 1 library/lib/extern/SDL
             if ($LASTEXITCODE -ne 0) { throw "Borealis SDL2 checkout failed" }
-            ..\..\windows\patch-borealis.ps1 -SourceRoot .
-            if (-not $?) { throw "Borealis MSVC compatibility patch failed" }
-            bash -c './scripts/fetch-pfd.sh'
+            & "$env:MSYS2_ROOT\\usr\\bin\\bash.exe" -lc './scripts/fetch-pfd.sh'
             if ($LASTEXITCODE -ne 0) { throw "PFD fetch failed" }
-            bash -c './scripts/fetch-fonts.sh'
+            & "$env:MSYS2_ROOT\\usr\\bin\\bash.exe" -lc './scripts/fetch-fonts.sh'
             if ($LASTEXITCODE -ne 0) { throw "Font fetch failed" }
-            cmake -S src/gui -B build/gui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_C_FLAGS_RELEASE="/O2 /DNDEBUG /WX-" -DCMAKE_CXX_FLAGS_RELEASE="/O2 /DNDEBUG /WX-" -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF -DO2N_GUI_SYSTEM_SDL2=OFF -DSDL_AUDIO=OFF
+            cmake -S src/gui -B build/gui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_RC_COMPILER=windres -DO2N_GUI_SYSTEM_SDL2=OFF -DSDL_AUDIO=OFF
             if ($LASTEXITCODE -ne 0) { throw "GUI CMake configuration failed" }
             ninja -C build/gui ounce2nx-gui
             if ($LASTEXITCODE -ne 0) { throw "Native GUI build failed" }

@@ -21,7 +21,7 @@ try {
  $patchPath=Join-Path $root "tools\shaders\uam\o2n-uam.patch"
  git -C $uam apply $patchPath
  if($LASTEXITCODE -ne 0){throw "Applying the upstream Ounce2NX uam patch failed"}
- $patch=(Get-FileHash tools/shaders/uam/o2n-uam.patch -Algorithm SHA256).Hash.ToLower()
+ $patch=(Get-FileHash $patchPath -Algorithm SHA256).Hash.ToLower()
  $uamSource=Join-Path $uam "source"
  New-Item -ItemType Directory -Force -Path $uamSource | Out-Null
  [IO.File]::WriteAllText((Join-Path $uamSource "o2n_id.h"),('#define O2N_UAM_ID "{0}"' -f $patch),(New-Object System.Text.UTF8Encoding($false)))

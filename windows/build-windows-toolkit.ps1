@@ -52,10 +52,6 @@ try {
  if($LASTEXITCODE -ne 0){throw "Upstream bootstrap failed"}
  bash -lc 'export DEVKITPRO="$(cygpath -u "$DEVKITPRO_WIN")"; source scripts/env.sh && make app'
  if($LASTEXITCODE -ne 0){throw "Switch runtime/settings build failed"}
- cmake -S src/gui -B build/gui -G Ninja -DCMAKE_BUILD_TYPE=Release
- if($LASTEXITCODE -ne 0){throw "GUI configure failed"}
- ninja -C build/gui ounce2nx-gui
- if($LASTEXITCODE -ne 0){throw "GUI build failed"}
  python scripts/collect-licenses.py settings runtime tools --out build/toolkit-licenses
  if($LASTEXITCODE -ne 0){throw "License collection failed"}
 } finally {Pop-Location}

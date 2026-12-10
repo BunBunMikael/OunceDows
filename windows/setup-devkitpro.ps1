@@ -44,4 +44,9 @@ $required=@(
  (Join-Path $env:DEVKITPRO "tools\bin\elf2nso.exe")
 )
 foreach($file in $required){if(-not(Test-Path $file)){throw "Required devkitPro executable is missing after installation: $file"}}
+if($env:GITHUB_ENV){
+ $nl=[Environment]::NewLine
+ $envText="DEVKITPRO=$env:DEVKITPRO"+$nl+"DEVKITA64=$env:DEVKITA64"+$nl
+ [IO.File]::AppendAllText($env:GITHUB_ENV,$envText,(New-Object System.Text.UTF8Encoding($false)))
+}
 Write-Host "Installed devkitPro Switch toolchain at $env:DEVKITPRO"

@@ -31,6 +31,7 @@ def main():
  xlate=root/"external/xlate"
  for n in ("o2n_xlate.exe","o2n_xlate.dll","coreclr.dll"):
   if not (xlate/n).is_file(): raise SystemExit(f"self-contained translator file missing: external/xlate/{n}")
+ out.mkdir(parents=True,exist_ok=True)
  stage=out/"stage-toolkit"
  if stage.exists(): shutil.rmtree(stage)
  stage.mkdir(parents=True)
@@ -57,7 +58,7 @@ def main():
   if mlic.is_dir():
    for p in mlic.rglob("*"):
     if p.is_file(): cp(p,"build/licenses/msys2/"+p.relative_to(mlic).as_posix())
- cmd=[sys.executable,str(Path(__file__).with_name("audit-pe-dependencies.py")),"--root",str(stage),"--objdump",a.objdump,"--manifest",str(stage/"pe-dependencies.json")]
+ cmd=[sys.executable,str(Path(__file__).with_name("audit-pe-dependencies.py")),"--root",str(stage),"--objdump",a.objdump,"--manifest",str(out/"pe-dependencies-toolkit.json")]
  for p in a.dll_search: cmd += ["--search",str(p)]
  if subprocess.run(cmd).returncode: raise SystemExit("PE dependency audit failed; refusing ZIP")
  files={p.relative_to(stage).as_posix():sha(p) for p in sorted(stage.rglob("*")) if p.is_file() and p.name!="manifest.json"}

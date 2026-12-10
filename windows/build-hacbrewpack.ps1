@@ -35,6 +35,7 @@ if($LASTEXITCODE -ne 0 -or -not $tarPosix -or -not $mbedPosix){throw "Could not 
 & tar -xzf $tarPosix -C $mbedPosix --strip-components=1
 if($LASTEXITCODE -ne 0){throw "Mbed TLS source extraction failed"}
 $config=Join-Path $mbed "include\mbedtls\config.h"
+if(-not(Test-Path -LiteralPath $config)){throw "Mbed TLS extraction did not create include/mbedtls/config.h at $mbed"}
 $c=Get-Content $config -Raw
 $cmacMarker="//#define MBEDTLS_CMAC_C"
 $checkMarker="//#define MBEDTLS_CHECK_PARAMS"
@@ -56,13 +57,17 @@ if(-not ($c.Contains($expectedParam))){throw "Mbed TLS parameter failure hook wa
 $configMk=Join-Path $src "src\config.mk"
 if(-not(Test-Path $configMk)){Copy-Item (Join-Path $src "src\config.mk.template") $configMk}
 $jobs=[Math]::Max(1,[Math]::Min(8,[Environment]::ProcessorCount))
-# GNU make runs inside MSYS2, so pass its working directory in POSIX form.
-& make -C $mbedPosix "-j$jobs" lib
+# Run MSYS2 make inside its own Bash environment. This prevents PowerShell/native-argument path rewriting.
+$bash=Join-Path $env:MSYS2_ROOT "usr\bin\bash.exe"
+if(-not(Test-Path $bash)){throw "MSYS2 bash.exe is missing"}
+& $bash -lc "cd '$mbedPosix' && make -j$jobs lib"
 if($LASTEXITCODE -ne 0){throw "Mbed TLS build failed"}
 Push-Location (Join-Path $src "src")
 try {
  Remove-Item *.o,hacbrewpack.exe -ErrorAction SilentlyContinue
- & make "-j$jobs" hacbrewpack "INCLUDE=-I $mbedPosix/include" "LIBDIR=$mbedPosix/library"
+ $srcPosix=(& $cygpath -u (Join-Path $src "src")).Trim()
+ if($LASTEXITCODE -ne 0 -or -not $srcPosix){throw "Could not convert hacBrewPack source path for MSYS2"}
+ & $bash -lc "cd '$srcPosix' && make -j$jobs hacbrewpack INCLUDE=-I$mbedPosix/include LIBDIR=$mbedPosix/library"
  if($LASTEXITCODE -ne 0){throw "hacBrewPack build failed"}
  if(-not(Test-Path "hacbrewpack.exe")){throw "Expected native hacbrewpack.exe was not produced"}
  $syms=(& nm "hacbrewpack.exe" 2>&1 | Out-String)

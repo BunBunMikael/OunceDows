@@ -16,15 +16,17 @@ $key="BC26F752D25B92CE272E0F44F7FD5492264BB9D0"
 if($LASTEXITCODE -ne 0){throw "Could not retrieve the official devkitPro package-signing key"}
 & $bash -lc "pacman-key --lsign-key $key"
 if($LASTEXITCODE -ne 0){throw "Could not locally sign the devkitPro package key"}
-# Use the downloads mirror; pkg.devkitpro.org is Cloudflare-protected for CI clients.
+# devkitPro's download endpoints require the documented dkp-buildscript user agent.
 $keyring=Join-Path $env:TEMP "devkitpro-keyring.pkg.tar.xz"
-Invoke-WebRequest "https://downloads.devkitpro.org/devkitpro-keyring.pkg.tar.xz" -OutFile $keyring
+Invoke-WebRequest "https://downloads.devkitpro.org/devkitpro-keyring.pkg.tar.xz" -UserAgent "dkp-buildscript" -OutFile $keyring
 $keyringPosix=& (Join-Path $MSYS2Root "usr\bin\cygpath.exe") -u $keyring
 & $bash -lc "pacman -U --noconfirm '$keyringPosix'"
 if($LASTEXITCODE -ne 0){throw "Could not install the official devkitPro keyring"}
 $confText=[IO.File]::ReadAllText($conf)
-$confText=$confText.Replace("https://pkg.devkitpro.org/packages","https://downloads.devkitpro.org/packages")
 $nl=[Environment]::NewLine
+if(-not $confText.Contains("XferCommand = /usr/bin/curl -A dkp-buildscript")){
+ $confText=$confText.Replace("[options]","[options]"+$nl+"XferCommand = /usr/bin/curl -A dkp-buildscript --retry 3 --retry-delay 2 -L -C - -f -o %o %u")
+}
 if(-not $confText.Contains("[dkp-libs]")){
  $confText=$confText.TrimEnd()+$nl+$nl+'[dkp-libs]'+$nl+'Server = https://downloads.devkitpro.org/packages'+$nl
 }

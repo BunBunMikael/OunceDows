@@ -59,7 +59,7 @@ cp "$PREFIX/bin/ffmpeg.exe" "$PREFIX/bin/ffprobe.exe" "$OUT/bin/"
 cp "$FFMPEG_SRC/COPYING.LGPLv2.1" "$OUT/COPYING.LGPLv2.1"
 cp "$FFMPEG_SRC/COPYING.LGPLv3" "$OUT/COPYING.LGPLv3"
 cp "$VPX_SRC/LICENSE" "$OUT/libvpx-LICENSE"
-cp "$FFMPEG_SRC/README" "$OUT/FFmpeg-README"
+cp "$FFMPEG_SRC/README.md" "$OUT/FFmpeg-README"
 "$OUT/bin/ffmpeg.exe" -hide_banner -encoders 2>&1 | grep -q 'libvpx-vp9'
 "$OUT/bin/ffprobe.exe" -version >/dev/null
 "$OUT/bin/ffmpeg.exe" -L 2>&1 | grep -q 'GNU Lesser General Public License'

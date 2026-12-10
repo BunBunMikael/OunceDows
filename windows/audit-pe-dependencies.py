@@ -23,7 +23,7 @@ def is_windows_system(name: str) -> bool:
     # These are redistributable Visual C++ runtime components, not guaranteed
     # on a clean Windows 10 installation even if present in the build host's
     # System32 directory after Visual Studio setup.
-    if re.match(r"^(?:vcruntime|msvcp|concrt|mfc|vcomp)140(?:_\d+)?\.dll$", name, re.I):
+    if re.match(r"^(?:vcruntime|msvcp|concrt|mfc|vcomp)140(?:_[a-z0-9_]+)?\.dll$", name, re.I):
         return False
     if SYSTEM.match(name):
         return True

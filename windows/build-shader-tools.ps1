@@ -4,7 +4,7 @@ $ErrorActionPreference="Stop"
 Set-StrictMode -Version Latest
 if(-not $env:MSYS2_ROOT){throw "Set MSYS2_ROOT to the MSYS2 installation used on the build host."}
 $root=(Resolve-Path $SourceRoot).Path
-$env:PATH="$env:MSYS2_ROOT\ucrt64\bin;$env:PATH"
+$env:PATH="$env:MSYS2_ROOT\ucrt64\bin;$env:MSYS2_ROOT\usr\bin;$env:PATH"
 foreach($t in @("git","meson","ninja","g++","bison","flex","python","dotnet")) {
  if(-not(Get-Command $t -ErrorAction SilentlyContinue)){throw "Missing build tool: $t"}
 }

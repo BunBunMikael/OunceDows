@@ -38,10 +38,14 @@ try {
  $stage=Join-Path $Output "Ounce2NX-Windows-x64"
  if(Test-Path $stage){Remove-Item -Recurse -Force $stage}
  New-Item -ItemType Directory -Force $stage | Out-Null
- Copy-Item build\gui\ounce2nx-gui.exe $stage
- Copy-Item build\gui\resources (Join-Path $stage "resources") -Recurse
- Copy-Item build\gui\engine (Join-Path $stage "engine") -Recurse
- Copy-Item tools\engine\o2n_engine.py (Join-Path $stage "engine\o2n_engine.py")
+ # Mirror the upstream AppImage layout: executable/resources under bin/,
+ # with share/ beside bin/ so payloadDir() resolves the first-run payload.
+ $bin=Join-Path $stage "bin"
+ New-Item -ItemType Directory -Force $bin | Out-Null
+ Copy-Item build\gui\ounce2nx-gui.exe $bin
+ Copy-Item build\gui\resources (Join-Path $bin "resources") -Recurse
+ Copy-Item build\gui\engine (Join-Path $bin "engine") -Recurse
+ Copy-Item tools\engine\o2n_engine.py (Join-Path $bin "engine\o2n_engine.py")
  Copy-Item docs (Join-Path $stage "docs") -Recurse
  Copy-Item LICENSE (Join-Path $stage "LICENSE")
  Copy-Item docs\licences.md (Join-Path $stage "THIRD-PARTY-LICENSES.md")

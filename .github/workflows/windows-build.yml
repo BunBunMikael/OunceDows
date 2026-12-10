@@ -52,6 +52,7 @@ jobs:
         run: |
           $files = Get-ChildItem windows -Filter *.ps1
           foreach ($file in $files) {
+            Write-Host "Parsing $($file.FullName)"
             $tokens = $null; $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
             if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }

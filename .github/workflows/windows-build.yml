@@ -22,8 +22,9 @@ jobs:
       - name: Validate Python tooling
         shell: pwsh
         run: |
-          python -m py_compile windows/audit-pe-dependencies.py
+          python -m py_compile windows/audit-pe-dependencies.py windows/package-toolkit.py
           python windows/audit-pe-dependencies.py --help
+          python windows/package-toolkit.py --help
       - name: Validate PowerShell scripts
         shell: pwsh
         run: |

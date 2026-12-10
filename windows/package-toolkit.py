@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble the Windows x64 toolkit ZIP; fail closed on missing components."""
 from __future__ import annotations
-import argparse, hashlib, json, os, shutil, subprocess, sys, time, zipfile
+import argparse, hashlib, importlib.util, json, os, shutil, subprocess, sys, time, zipfile
 from pathlib import Path
 
 def sha(p):
@@ -36,6 +36,15 @@ def main():
  stage.mkdir(parents=True)
  def cp(src,rel):
   dst=stage/rel; dst.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(src,dst)
+ # Reuse upstream's own NSO inspection to reject a runtime built with stock uam.
+ upstream_packer=root/"scripts/build-toolkit.py"
+ spec=importlib.util.spec_from_file_location("o2n_upstream_toolkit",upstream_packer)
+ if spec is None or spec.loader is None: raise SystemExit("could not load upstream toolkit validation")
+ upstream=importlib.util.module_from_spec(spec); spec.loader.exec_module(upstream)
+ try: nso=upstream.nso_segments(root/"build/o2n-game.nso")
+ except Exception as e: raise SystemExit(f"could not inspect Switch runtime NSO: {e}")
+ if upstream.STOCK_UAM_TEXT in nso:
+  raise SystemExit("Switch runtime was built with stock uam; rebuild after the Windows uam patch before packaging")
  for rel,p in required: cp(p,rel)
  for p in xlate.rglob("*"):
   if p.is_file() and p.suffix.lower()!=".pdb": cp(p,"external/xlate/"+p.relative_to(xlate).as_posix())

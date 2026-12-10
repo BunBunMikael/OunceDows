@@ -19,17 +19,19 @@ $env:PATH="$MSYS2Root\ucrt64\bin;$MSYS2Root\usr\bin;$env:PATH"
 & (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source
 if($? -eq $false){throw "Upstream Windows patching failed"}
 & (Join-Path $PSScriptRoot "prepare-ffmpeg.ps1") -SourceRoot $Source -Output $Output -MSYS2Root $MSYS2Root
-Push-Location (Join-Path $Source "external\borealis")
-try {
- git submodule update --init --depth 1 library/lib/extern/SDL
- if($LASTEXITCODE -ne 0){throw "Borealis SDL2 submodule checkout failed"}
-} finally {Pop-Location}
 if($? -eq $false){throw "FFmpeg staging failed"}
 Push-Location $Source
 try {
  foreach($script in @("fetch-borealis.sh","fetch-pfd.sh","fetch-fonts.sh")){
   bash -lc "./scripts/$script"
   if($LASTEXITCODE -ne 0){throw "$script failed"}
+  if($script -eq "fetch-borealis.sh"){
+   Push-Location (Join-Path $Source "external\borealis")
+   try {
+    git submodule update --init --depth 1 library/lib/extern/SDL
+    if($LASTEXITCODE -ne 0){throw "Borealis SDL2 submodule checkout failed"}
+   } finally {Pop-Location}
+  }
  }
  cmake -S src/gui -B build/gui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DO2N_GUI_SYSTEM_SDL2=OFF -DSDL_AUDIO=OFF
  if($LASTEXITCODE -ne 0){throw "GUI CMake configuration failed"}

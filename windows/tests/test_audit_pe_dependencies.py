@@ -26,6 +26,7 @@ class DependencyAuditTests(unittest.TestCase):
     def test_visual_cpp_runtime_is_not_misclassified_as_windows_system(self):
         self.assertFalse(audit.is_windows_system("vcruntime140.dll"))
         self.assertFalse(audit.is_windows_system("vcruntime140_1.dll"))
+        self.assertFalse(audit.is_windows_system("msvcp140_atomic_wait.dll"))
 
     def test_known_windows_system_dll_is_excluded(self):
         self.assertTrue(audit.is_windows_system("kernel32.dll"))

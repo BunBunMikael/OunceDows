@@ -28,7 +28,12 @@ $pin="77a4656bf421d44cf13c8f24621562aef30b97c2"
 git -C $Source fetch --quiet origin $pin
 git -C $Source checkout --quiet --detach $pin
 if((git -C $Source rev-parse HEAD).Trim() -ne $pin){throw "Upstream source pin mismatch"}
-# Apply deterministic Windows compatibility adaptations to the pinned upstream checkout.
+# Borealis vendors SDL2 as a submodule; bootstrap and the settings NRO build need it.
+Push-Location (Join-Path $Source "external\borealis")
+try {
+ git submodule update --init --depth 1 library/lib/extern/SDL
+ if($LASTEXITCODE -ne 0){throw "Borealis SDL2 submodule checkout failed"}
+} finally {Pop-Location}
 & (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source
 if($LASTEXITCODE -ne 0){throw "Upstream Windows patching failed"}
 # Build dependencies using this port's Windows adapters.

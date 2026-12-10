@@ -53,7 +53,7 @@ Push-Location $Source
 try {
  bash -lc 'export DEVKITPRO="$(cygpath -u "$DEVKITPRO_WIN")"; ./scripts/bootstrap.sh'
  if($LASTEXITCODE -ne 0){throw "Upstream bootstrap failed"}
- bash -lc 'export DEVKITPRO="$(cygpath -u "$DEVKITPRO_WIN")"; export PATH="/usr/bin:$PATH"; source scripts/env.sh && make app'
+ bash -lc 'export DEVKITPRO="$(cygpath -u "$DEVKITPRO_WIN")"; source scripts/env.sh; export PATH="/usr/bin:$PATH"; hash -r; echo "Settings CMake: $(command -v cmake)"; cmake --version; make app'
  if($LASTEXITCODE -ne 0){throw "Switch runtime/settings build failed"}
  python scripts/collect-licenses.py settings runtime tools --out build/toolkit-licenses
  if($LASTEXITCODE -ne 0){throw "License collection failed"}

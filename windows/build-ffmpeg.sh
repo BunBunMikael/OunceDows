@@ -19,14 +19,19 @@ rm -rf "$FFMPEG_SRC" "$BUILD" "$PREFIX" "$OUT"
 mkdir -p "$FFMPEG_SRC" "$BUILD" "$PREFIX" "$OUT"
 tar -xJf "$EXT/ffmpeg-$FFMPEG_VERSION.tar.xz" -C "$FFMPEG_SRC" --strip-components=1
 
-if [ ! -d "$VPX_SRC/.git" ]; then
-    git clone --quiet https://github.com/webmproject/libvpx.git "$VPX_SRC"
-fi
-git -C "$VPX_SRC" fetch --quiet origin "$VPX_COMMIT"
-git -C "$VPX_SRC" checkout --quiet --force "$VPX_COMMIT"
-if [ "$(git -C "$VPX_SRC" rev-parse HEAD)" != "$VPX_COMMIT" ]; then
-    echo "build-ffmpeg: libvpx source pin mismatch" >&2
-    exit 1
+if [ -f "$EXT/libvpx-$VPX_COMMIT.tar.gz" ]; then
+    mkdir -p "$VPX_SRC"
+    tar -xzf "$EXT/libvpx-$VPX_COMMIT.tar.gz" -C "$VPX_SRC" --strip-components=1
+else
+    if [ ! -d "$VPX_SRC/.git" ]; then
+        git clone --quiet https://github.com/webmproject/libvpx.git "$VPX_SRC"
+    fi
+    git -C "$VPX_SRC" fetch --quiet origin "$VPX_COMMIT"
+    git -C "$VPX_SRC" checkout --quiet --force "$VPX_COMMIT"
+    if [ "$(git -C "$VPX_SRC" rev-parse HEAD)" != "$VPX_COMMIT" ]; then
+        echo "build-ffmpeg: libvpx source pin mismatch" >&2
+        exit 1
+    fi
 fi
 
 (

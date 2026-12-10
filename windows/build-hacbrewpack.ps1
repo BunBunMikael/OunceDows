@@ -27,8 +27,15 @@ New-Item -ItemType Directory -Force $mbed | Out-Null
 tar -xzf $tar -C $mbed --strip-components=1
 $config=Join-Path $mbed "include\mbedtls\config.h"
 $c=Get-Content $config -Raw
-$c=$c.Replace("//#define MBEDTLS_CMAC_C","#define MBEDTLS_CMAC_C").Replace("//#define MBEDTLS_CHECK_PARAMS","#define MBEDTLS_CHECK_PARAMS")
-$paramPattern='(?m)^//#define MBEDTLS_PARAM_FAILED\( cond \) *assert\( cond \)[IO.File]::WriteAllText($config,$c,(New-Object System.Text.UTF8Encoding($false)))
+$cmacMarker="//#define MBEDTLS_CMAC_C"
+$checkMarker="//#define MBEDTLS_CHECK_PARAMS"
+if(-not $c.Contains($cmacMarker) -or -not $c.Contains($checkMarker)){throw "Pinned Mbed TLS config markers changed"}
+$c=$c.Replace($cmacMarker,"#define MBEDTLS_CMAC_C").Replace($checkMarker,"#define MBEDTLS_CHECK_PARAMS")
+$paramPattern="(?m)^//#define MBEDTLS_PARAM_FAILED\( cond \) *assert\( cond \)$"
+$paramMatches=[regex]::Matches($c,$paramPattern)
+if($paramMatches.Count -ne 1){throw "Pinned Mbed TLS config.h parameter-hook line changed"}
+$c=[regex]::Replace($c,$paramPattern,"#define MBEDTLS_PARAM_FAILED( cond ) ((void) 0)")
+[IO.File]::WriteAllText($config,$c,(New-Object System.Text.UTF8Encoding($false)))
 foreach($option in @("MBEDTLS_CMAC_C","MBEDTLS_CHECK_PARAMS","MBEDTLS_CIPHER_MODE_XTS","MBEDTLS_CIPHER_MODE_CTR","MBEDTLS_PKCS1_V21")){
  if($c -notmatch "(?m)^#define $option$"){throw "Mbed TLS config did not enable $option"}
 }

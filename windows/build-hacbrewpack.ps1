@@ -76,10 +76,15 @@ try {
  & $bash -lc "cd '$srcPosix' && make -j$jobs hacbrewpack INCLUDE=-I$mbedPosix/include LIBDIR=$mbedLibPosix LDFLAGS='$mbedLibPosix/libmbedtls.a $mbedLibPosix/libmbedx509.a $mbedLibPosix/libmbedcrypto.a'"
  if($LASTEXITCODE -ne 0){throw "hacBrewPack build failed"}
  if(-not(Test-Path "hacbrewpack.exe")){throw "Expected native hacbrewpack.exe was not produced"}
- $syms=(& nm -g --defined-only "hacbrewpack.exe" 2>&1 | Out-String)
+ $definedSymbols=(& nm -g --defined-only "hacbrewpack.exe" 2>&1 | Out-String)
  if($LASTEXITCODE -ne 0){throw "Could not inspect hacbrewpack link symbols"}
- if(-not [regex]::IsMatch($syms,'(?m)^[0-9A-Fa-f]+\s+[Tt]\s+_?mbedtls_platform_zeroize$')){
-  throw "hacbrewpack does not contain the Mbed TLS 2.16.12 zeroization implementation; linked symbol table: $syms"
+ # MinGW nm output may be wrapped/ANSI-decorated by the hosted PowerShell
+ # runner. Match symbol names independently of address/column formatting.
+ if($definedSymbols -notmatch '(?m)mbedtls_platform_zeroize'){
+  throw "hacbrewpack is missing the Mbed TLS zeroization symbol"
+ }
+ if($definedSymbols -match '(?m)mbedtls_gf128mul_x_ble'){
+  throw "hacbrewpack unexpectedly contains the non-pinned Mbed TLS GF(2^128) implementation"
  }
  Copy-Item "hacbrewpack.exe" (Join-Path $bin "hacbrewpack.exe") -Force
 } finally {Pop-Location}

@@ -39,7 +39,7 @@ $paramLine=$null
 foreach($line in ($c -split [char]10)){
  if($line.StartsWith($paramPrefix)){ $paramLine=$line; break }
 }
-if($null -eq $paramLine -or -not $paramLine.Contains("assert( cond )")){throw "Pinned Mbed TLS config.h parameter-hook line changed"}
+if($null -eq $paramLine -or -not ($paramLine.Contains("assert( cond )")){throw "Pinned Mbed TLS config.h parameter-hook line changed"}
 $c=$c.Replace($paramLine,"#define MBEDTLS_PARAM_FAILED( cond ) ((void) 0)")
 [IO.File]::WriteAllText($config,$c,(New-Object System.Text.UTF8Encoding($false)))
 foreach($option in @("MBEDTLS_CMAC_C","MBEDTLS_CHECK_PARAMS","MBEDTLS_CIPHER_MODE_XTS","MBEDTLS_CIPHER_MODE_CTR","MBEDTLS_PKCS1_V21")){
@@ -60,7 +60,7 @@ try {
  if(-not(Test-Path "hacbrewpack.exe")){throw "Expected native hacbrewpack.exe was not produced"}
  $syms=(& nm "hacbrewpack.exe" 2>&1 | Out-String)
  if($LASTEXITCODE -ne 0){throw "Could not inspect hacbrewpack link symbols"}
- if(-not $syms.Contains("mbedtls_platform_zeroize") -or $syms.Contains("mbedtls_gf128mul_x_ble")){throw "hacbrewpack is not linked against the pinned Mbed TLS $version build"}
+ if(-not ($syms.Contains("mbedtls_platform_zeroize")) -or $syms.Contains("mbedtls_gf128mul_x_ble")){throw "hacbrewpack is not linked against the pinned Mbed TLS $version build"}
  Copy-Item "hacbrewpack.exe" (Join-Path $bin "hacbrewpack.exe") -Force
 } finally {Pop-Location}
 Set-Content (Join-Path $bin "hacbrewpack.exe.commit") $commit

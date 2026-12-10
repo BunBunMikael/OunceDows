@@ -10,7 +10,7 @@ Set-StrictMode -Version Latest
 if(-not(Get-Command cl.exe -ErrorAction SilentlyContinue)){throw "Run from Visual Studio 2022 x64 Native Tools PowerShell (cl.exe required)."}
 if(-not(Get-Command cmake -ErrorAction SilentlyContinue) -or -not(Get-Command ninja -ErrorAction SilentlyContinue)){throw "CMake and Ninja are required."}
 $Source=(Resolve-Path $Source).Path
-$env:PATH="$MSYS2Root\ucrt64\bin;$env:PATH"
+$env:PATH="$MSYS2Root\ucrt64\bin;$MSYS2Root\usr\bin;$env:PATH"
 & (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source
 if($LASTEXITCODE -ne 0){throw "Upstream Windows patching failed"}
 & (Join-Path $PSScriptRoot "prepare-ffmpeg.ps1") -SourceRoot $Source

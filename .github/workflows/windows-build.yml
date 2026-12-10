@@ -90,6 +90,11 @@ jobs:
             mingw-w64-ucrt-x86_64-make
             mingw-w64-ucrt-x86_64-yasm
             mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-x86_64-gcc-libs
+            mingw-w64-x86_64-crt
+            mingw-w64-x86_64-libwinpthread
+            mingw-w64-x86_64-openssl
+            mingw-w64-x86_64-zlib
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'

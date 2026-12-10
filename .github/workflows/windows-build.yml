@@ -1,4 +1,7 @@
 name: Windows native build
+concurrency:
+  group: windows-native-${{ github.ref }}
+  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:

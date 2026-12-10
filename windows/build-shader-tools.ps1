@@ -29,7 +29,7 @@ try {
  if($LASTEXITCODE -ne 0){throw "uam build failed"}
  New-Item -ItemType Directory -Force external\bin | Out-Null
  Copy-Item (Join-Path $uam "build\uam.exe") external\bin\o2n-uam.exe -Force
- Set-Content external\bin\o2n-uam.exe.stamp $patch
+ [IO.File]::WriteAllText((Join-Path (Get-Location) "external\bin\o2n-uam.exe.stamp"),$patch,(New-Object System.Text.UTF8Encoding($false)))
  if($UamOnly){return}
  $args=@("publish","tools/shaders/xlate/o2n_xlate.csproj","-c","Release","-r","win-x64","--self-contained","true","-o","external/xlate","-p:InvariantGlobalization=true","-p:UseAppHost=true","-p:IncludeSourceRevisionInInformationalVersion=false","-nodeReuse:false","-p:UseSharedCompilation=false")
  dotnet @args

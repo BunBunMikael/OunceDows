@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Assemble the Windows x64 toolkit ZIP; fail closed on missing components."""
+from __future__ import annotations
+import argparse, hashlib, json, os, shutil, subprocess, sys, time, zipfile
+from pathlib import Path
+
+def sha(p):
+ h=hashlib.sha256()
+ with p.open("rb") as f:
+  for b in iter(lambda:f.read(1<<20),b""): h.update(b)
+ return h.hexdigest()
+
+def main():
+ ap=argparse.ArgumentParser()
+ ap.add_argument("--source",required=True,type=Path)
+ ap.add_argument("--out",required=True,type=Path)
+ ap.add_argument("--objdump",default="objdump")
+ ap.add_argument("--dll-search",action="append",default=[],type=Path)
+ a=ap.parse_args(); root=a.source.resolve(); out=a.out.resolve()
+ dkp=Path(os.environ.get("DEVKITPRO",""))
+ required=[
+  ("build/o2n-game.nso",root/"build/o2n-game.nso"),
+  ("build/Ounce2NX.nro",root/"build/Ounce2NX.nro"),
+  ("external/bin/hacbrewpack.exe",root/"external/bin/hacbrewpack.exe"),
+  ("external/bin/npdmtool.exe",dkp/"tools/bin/npdmtool.exe"),
+  ("external/bin/nacptool.exe",dkp/"tools/bin/nacptool.exe"),
+  ("external/bin/o2n-uam.exe",root/"external/bin/o2n-uam.exe")]
+ for rel,p in required:
+  if not p.is_file(): raise SystemExit(f"required artifact missing: {rel} ({p})")
+ xlate=root/"external/xlate"
+ for n in ("o2n_xlate.exe","o2n_xlate.dll","coreclr.dll"):
+  if not (xlate/n).is_file(): raise SystemExit(f"self-contained translator file missing: external/xlate/{n}")
+ stage=out/"stage-toolkit"
+ if stage.exists(): shutil.rmtree(stage)
+ stage.mkdir(parents=True)
+ def cp(src,rel):
+  dst=stage/rel; dst.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(src,dst)
+ for rel,p in required: cp(p,rel)
+ for p in xlate.rglob("*"):
+  if p.is_file() and p.suffix.lower()!=".pdb": cp(p,"external/xlate/"+p.relative_to(xlate).as_posix())
+ py=root/"external/python"
+ if not (py/"python.exe").is_file(): raise SystemExit("external/python/python.exe missing: provide relocatable CPython before packaging")
+ for p in py.rglob("*"):
+  if p.is_file(): cp(p,"python/"+p.relative_to(py).as_posix())
+ lic=root/"build/toolkit-licenses"
+ if not lic.is_dir(): raise SystemExit("build/toolkit-licenses missing; run upstream license collector")
+ for p in lic.rglob("*"):
+  if p.is_file(): cp(p,"build/licenses/"+p.relative_to(lic).as_posix())
+ cmd=[sys.executable,str(Path(__file__).with_name("audit-pe-dependencies.py")),"--root",str(stage),"--objdump",a.objdump,"--manifest",str(stage/"pe-dependencies.json")]
+ for p in a.dll_search: cmd += ["--search",str(p)]
+ if subprocess.run(cmd).returncode: raise SystemExit("PE dependency audit failed; refusing ZIP")
+ files={p.relative_to(stage).as_posix():sha(p) for p in sorted(stage.rglob("*")) if p.is_file() and p.name!="manifest.json"}
+ try: commit=subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip()
+ except Exception: commit="unknown"
+ manifest={"commit":commit,"os":"windows","arch":"x86_64","built":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"files":files,"runtime_policy":"bundle non-system PE DLLs; exclude Windows system DLLs"}
+ (stage/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
+ out.mkdir(parents=True,exist_ok=True); target=out/"ounce2nx-toolkit-windows-x86_64.zip"; tmp=target.with_suffix(".zip.tmp")
+ with zipfile.ZipFile(tmp,"w",zipfile.ZIP_DEFLATED) as z:
+  for p in sorted(stage.rglob("*")):
+   if p.is_file(): z.write(p,p.relative_to(stage).as_posix())
+ tmp.replace(target); (out/"SHA256SUMS").write_text(f"{sha(target)}  {target.name}\n",encoding="ascii")
+ print(f"Created {target}")
+if __name__=="__main__": main()

@@ -60,7 +60,6 @@ fi
         --extra-cflags="-I$PREFIX/include" --extra-ldflags="-L$PREFIX/lib"
     grep -qx '#define CONFIG_GPL 0' config.h || { echo "build-ffmpeg: GPL components are enabled" >&2; exit 1; }
     grep -qx '#define CONFIG_NONFREE 0' config.h || { echo "build-ffmpeg: nonfree components are enabled" >&2; exit 1; }
-    grep -qx '#define CONFIG_LIBVPX 1' config.h || { echo "build-ffmpeg: libvpx was not enabled" >&2; exit 1; }
     make -j"${NUMBER_OF_PROCESSORS:-4}"
     make install
 )

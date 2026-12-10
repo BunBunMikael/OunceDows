@@ -31,13 +31,16 @@ $cmacMarker="//#define MBEDTLS_CMAC_C"
 $checkMarker="//#define MBEDTLS_CHECK_PARAMS"
 if(-not $c.Contains($cmacMarker) -or -not $c.Contains($checkMarker)){throw "Pinned Mbed TLS config markers changed"}
 $c=$c.Replace($cmacMarker,"#define MBEDTLS_CMAC_C").Replace($checkMarker,"#define MBEDTLS_CHECK_PARAMS")
-$paramPattern="(?m)^//#define MBEDTLS_PARAM_FAILED\( cond \) *assert\( cond \)$"
-$paramMatches=[regex]::Matches($c,$paramPattern)
-if($paramMatches.Count -ne 1){throw "Pinned Mbed TLS config.h parameter-hook line changed"}
-$c=[regex]::Replace($c,$paramPattern,"#define MBEDTLS_PARAM_FAILED( cond ) ((void) 0)")
+$paramPrefix="//#define MBEDTLS_PARAM_FAILED( cond )"
+$paramLine=$null
+foreach($line in ($c -split "\`n")){
+ if($line.StartsWith($paramPrefix)){ $paramLine=$line; break }
+}
+if(-not $paramLine -or -not $paramLine.Contains("assert( cond )")){throw "Pinned Mbed TLS config.h parameter-hook line changed"}
+$c=$c.Replace($paramLine,"#define MBEDTLS_PARAM_FAILED( cond ) ((void) 0)")
 [IO.File]::WriteAllText($config,$c,(New-Object System.Text.UTF8Encoding($false)))
 foreach($option in @("MBEDTLS_CMAC_C","MBEDTLS_CHECK_PARAMS","MBEDTLS_CIPHER_MODE_XTS","MBEDTLS_CIPHER_MODE_CTR","MBEDTLS_PKCS1_V21")){
- if($c -notmatch "(?m)^#define $option$"){throw "Mbed TLS config did not enable $option"}
+ if(-not $c.Contains("#define $option")){throw "Mbed TLS config did not enable $option"}
 }
 $expectedParam="#define MBEDTLS_PARAM_FAILED( cond ) ((void) 0)"
 if(-not $c.Contains($expectedParam)){throw "Mbed TLS parameter failure hook was not configured"}

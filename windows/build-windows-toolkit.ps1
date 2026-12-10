@@ -48,8 +48,9 @@ try {
  python scripts/collect-licenses.py settings runtime tools --out build/toolkit-licenses
  if($LASTEXITCODE -ne 0){throw "License collection failed"}
 } finally {Pop-Location}
-# Python must be supplied as a relocatable CPython distribution under external/python.
-# The package step intentionally refuses to create a partial toolkit if it is absent.
+# Stage the relocatable Python runtime and the pinned extractor packages.
+& (Join-Path $PSScriptRoot "prepare-python-runtime.ps1") -SourceRoot $Source
+if($LASTEXITCODE -ne 0){throw "Bundled Python preparation failed"}
 $search=@($ucrt,(Join-Path $MSYS2Root "usr\bin"),(Join-Path $env:DEVKITPRO "tools\bin"))
 $args=@("--source",$Source,"--out",$Output,"--objdump",(Join-Path $ucrt "objdump.exe"))
 foreach($p in $search){$args+=@("--dll-search",$p)}

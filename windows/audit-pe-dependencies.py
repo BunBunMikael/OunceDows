@@ -14,7 +14,7 @@ SYSTEM = re.compile(r"^(?:api-ms-win-[^.]+|ext-ms-win-[^.]+|kernel32|kernelbase|
                     r"advapi32|ole32|oleaut32|shell32|shlwapi|comdlg32|comctl32|"
                     r"ws2_32|bcrypt|crypt32|secur32|ntdll|rpcrt4|winmm|version|"
                     r"setupapi|cfgmgr32|imm32|dwmapi|uxtheme|msvcrt|ucrtbase|"
-                    r"vcruntime\d+|msvcp_win|gdi32full|win32u|psapi|dbghelp|"
+                    r"msvcp_win|gdi32full|win32u|psapi|dbghelp|"
                     r"powrprof|iphlpapi|dnsapi|userenv|profapi|normaliz|"
                     r"windowscodecs|wtsapi32|combase|iertutil|urlmon|clbcatq)"
                     r"(?:-[0-9]+)?\.dll$", re.I)

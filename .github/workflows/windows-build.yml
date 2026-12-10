@@ -1,0 +1,35 @@
+name: Windows native build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows-build.yml'
+      - 'README.md'
+      - 'PORTING.md'
+      - 'WINDOWS-PORT-STATUS.md'
+permissions:
+  contents: read
+jobs:
+  static-validation:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate Python tooling
+        shell: pwsh
+        run: |
+          python -m py_compile windows/audit-pe-dependencies.py
+          python windows/audit-pe-dependencies.py --help
+      - name: Validate PowerShell scripts
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem windows -Filter *.ps1
+          foreach ($file in $files) {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count) { $errors | Format-List | Out-String | Write-Error }
+          }

@@ -19,6 +19,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Check out pinned upstream source
+        uses: actions/checkout@v4
+        with:
+          repository: traumzip/Ounce2NX
+          ref: 77a4656bf421d44cf13c8f24621562aef30b97c2
+          path: work/Ounce2NX
+      - name: Apply Windows patches to pinned upstream
+        shell: pwsh
+        run: |
+          .\windows\apply-upstream-patches.ps1 -SourceRoot work\Ounce2NX
+          if ($LASTEXITCODE -ne 0) { throw "Windows patch application failed" }
+          $make = Get-Content work\Ounce2NX\app\Makefile -Raw
+          if (-not $make.Contains("o2n-uam.exe")) { throw "Windows uam detection patch is missing" }
+          $shader = Get-Content work\Ounce2NX\scripts\build-shader-tools.sh -Raw
+          foreach ($marker in @("UAM_OUTPUT=", "rid=win-x64", "Scripts/python.exe")) {
+            if (-not $shader.Contains($marker)) { throw "Missing upstream patch marker: $marker" }
+          }
       - name: Validate Python tooling
         shell: pwsh
         run: |

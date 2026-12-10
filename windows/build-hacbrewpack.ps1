@@ -33,7 +33,8 @@ $c=$c.Replace("//#define MBEDTLS_PARAM_FAILED( cond ) assert( cond )","#define M
 foreach($option in @("MBEDTLS_CMAC_C","MBEDTLS_CHECK_PARAMS","MBEDTLS_CIPHER_MODE_XTS","MBEDTLS_CIPHER_MODE_CTR","MBEDTLS_PKCS1_V21")){
  if($c -notmatch "(?m)^#define $option$"){throw "Mbed TLS config did not enable $option"}
 }
-if($c -notmatch '(?m)^#define MBEDTLS_PARAM_FAILED\( cond \) \(\(void\) 0\)if(-not(Test-Path (Join-Path $src "src\config.mk"))){Copy-Item (Join-Path $src "src\config.mk.template") (Join-Path $src "src\config.mk")}
+if($c -notmatch '(?m)^#define MBEDTLS_PARAM_FAILED\( cond \) \(\(void\) 0\)$'){throw "Mbed TLS parameter failure hook was not configured"}
+if(-not(Test-Path (Join-Path $src "src\config.mk"))){Copy-Item (Join-Path $src "src\config.mk.template") (Join-Path $src "src\config.mk")}
 make -C $mbed -j$env:NUMBER_OF_PROCESSORS lib
 if($LASTEXITCODE -ne 0){throw "Mbed TLS build failed"}
 Push-Location (Join-Path $src "src")

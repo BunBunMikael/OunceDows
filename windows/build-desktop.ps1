@@ -26,7 +26,7 @@ try {
   bash -lc "./scripts/$script"
   if($LASTEXITCODE -ne 0){throw "$script failed"}
  }
- cmake -S src/gui -B build/gui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl
+ cmake -S src/gui -B build/gui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DO2N_GUI_SYSTEM_SDL2=OFF -DSDL_AUDIO=OFF
  if($LASTEXITCODE -ne 0){throw "GUI CMake configuration failed"}
  ninja -C build/gui ounce2nx-gui
  if($LASTEXITCODE -ne 0){throw "GUI build failed"}

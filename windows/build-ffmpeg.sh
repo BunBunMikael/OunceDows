@@ -20,6 +20,7 @@ mkdir -p "$FFMPEG_SRC" "$BUILD" "$PREFIX" "$OUT"
 tar -xJf "$EXT/ffmpeg-$FFMPEG_VERSION.tar.xz" -C "$FFMPEG_SRC" --strip-components=1
 
 if [ -f "$EXT/libvpx-$VPX_COMMIT.tar.gz" ]; then
+    rm -rf "$VPX_SRC"
     mkdir -p "$VPX_SRC"
     tar -xzf "$EXT/libvpx-$VPX_COMMIT.tar.gz" -C "$VPX_SRC" --strip-components=1
 else

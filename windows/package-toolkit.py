@@ -16,6 +16,7 @@ def main():
  ap.add_argument("--out",required=True,type=Path)
  ap.add_argument("--objdump",default="objdump")
  ap.add_argument("--dll-search",action="append",default=[],type=Path)
+ ap.add_argument("--msys2-root",type=Path)
  a=ap.parse_args(); root=a.source.resolve(); out=a.out.resolve()
  dkp=Path(os.environ.get("DEVKITPRO",""))
  required=[
@@ -46,6 +47,13 @@ def main():
  if not lic.is_dir(): raise SystemExit("build/toolkit-licenses missing; run upstream license collector")
  for p in lic.rglob("*"):
   if p.is_file(): cp(p,"build/licenses/"+p.relative_to(lic).as_posix())
+ pylic=py/"LICENSE.txt"
+ if pylic.is_file(): cp(pylic,"build/licenses/python/LICENSE.txt")
+ if a.msys2_root:
+  mlic=a.msys2_root/"ucrt64/share/licenses"
+  if mlic.is_dir():
+   for p in mlic.rglob("*"):
+    if p.is_file(): cp(p,"build/licenses/msys2/"+p.relative_to(mlic).as_posix())
  cmd=[sys.executable,str(Path(__file__).with_name("audit-pe-dependencies.py")),"--root",str(stage),"--objdump",a.objdump,"--manifest",str(stage/"pe-dependencies.json")]
  for p in a.dll_search: cmd += ["--search",str(p)]
  if subprocess.run(cmd).returncode: raise SystemExit("PE dependency audit failed; refusing ZIP")

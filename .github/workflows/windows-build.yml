@@ -29,7 +29,7 @@ jobs:
         shell: pwsh
         run: |
           .\windows\apply-upstream-patches.ps1 -SourceRoot work\Ounce2NX
-          if ($LASTEXITCODE -ne 0) { throw "Windows patch application failed" }
+          if (-not $?) { throw "Windows patch application failed" }
           $make = Get-Content work\Ounce2NX\app\Makefile -Raw
           if (-not $make.Contains("o2n-uam.exe")) { throw "Windows uam detection patch is missing" }
           $shader = Get-Content work\Ounce2NX\scripts\build-shader-tools.sh -Raw

@@ -1,0 +1,29 @@
+[CmdletBinding()]
+param([string]$SourceRoot=(Join-Path $PSScriptRoot "..\work\Ounce2NX"))
+$ErrorActionPreference="Stop"
+Set-StrictMode -Version Latest
+$root=(Resolve-Path $SourceRoot).Path
+$make=Join-Path $root "app\Makefile"
+$m=Get-Content $make -Raw
+$old='ifneq ($(wildcard $(abspath $(TOPDIR)/../external/bin/o2n-uam)),)'
+$new='ifneq ($(wildcard $(abspath $(TOPDIR)/../external/bin/o2n-uam) $(abspath $(TOPDIR)/../external/bin/o2n-uam.exe)),)'
+if($m.Contains($old)){$m=$m.Replace($old,$new);Set-Content -NoNewline -Encoding utf8 $make $m}
+elseif(-not $m.Contains($new)){throw "Could not locate uam feature-detection line in app/Makefile"}
+$shader=Join-Path $root "scripts\build-shader-tools.sh"
+$s=Get-Content $shader -Raw
+$old='UAM_BIN="$ROOT/external/bin/o2n-uam"'
+$new=@'
+UAM_BIN="$ROOT/external/bin/o2n-uam"
+UAM_OUTPUT="$UAM_SRC/build/uam"
+if [ "$OS" = "Windows_NT" ] || [[ "$OSTYPE" == msys* ]]; then
+    UAM_BIN="$UAM_BIN.exe"
+    UAM_OUTPUT="$UAM_SRC/build/uam.exe"
+fi
+'@
+$s=$s.Replace($old,$new.TrimEnd())
+$s=$s.Replace('cp "$UAM_SRC/build/uam" "$UAM_BIN.tmp"','cp "$UAM_OUTPUT" "$UAM_BIN.tmp"')
+$s=$s.Replace('aarch64) rid=linux-arm64 ;;','aarch64) rid=linux-arm64 ;;' + [Environment]::NewLine + '            Windows_NT) rid=win-x64 ;;')
+if(-not $s.Contains('UAM_OUTPUT=')){throw "Failed to apply Windows uam executable suffix patch"}
+if(-not $s.Contains('Windows_NT) rid=win-x64')){throw "Failed to apply win-x64 .NET RID patch"}
+Set-Content -NoNewline -Encoding utf8 $shader $s
+Write-Host "Applied Windows compatibility changes to upstream Makefile and shader build script."

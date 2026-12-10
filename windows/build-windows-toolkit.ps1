@@ -42,6 +42,8 @@ try {
   git submodule update --init --depth 1 library/lib/extern/SDL
   if($LASTEXITCODE -ne 0){throw "Borealis SDL2 submodule checkout failed"}
  } finally {Pop-Location}
+ & (Join-Path $PSScriptRoot "patch-borealis.ps1") -SourceRoot $Source
+ if($? -eq $false){throw "Borealis MSVC compatibility patch failed"}
 } finally {Pop-Location}
 # Build dependencies using this port's Windows adapters.
 & (Join-Path $PSScriptRoot "build-hacbrewpack.ps1") -SourceRoot $Source

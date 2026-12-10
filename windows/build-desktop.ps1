@@ -92,7 +92,7 @@ try {
   (Join-Path $payload $ffmpegSourceName)
  )
  foreach($file in $required){if(-not(Test-Path $file)){throw "Final desktop payload is incomplete: $file"}}
- $auditArgs=@("--root",$stage,"--objdump",(Join-Path $MSYS2Root "ucrt64\bin\objdump.exe"),"--search",(Join-Path $MSYS2Root "ucrt64\bin"),"--search",(Join-Path $env:SystemRoot "System32"),"--manifest",(Join-Path $Output "pe-dependencies-desktop.json"))
+ $auditArgs=@("--root",$stage,"--objdump",(Join-Path $MSYS2Root "ucrt64\bin\objdump.exe"),"--search",(Join-Path $MSYS2Root "ucrt64\bin"),"--search",(Join-Path $MSYS2Root "mingw64\bin"),"--search",(Join-Path $env:SystemRoot "System32"),"--manifest",(Join-Path $Output "pe-dependencies-desktop.json"))
  if($env:VCToolsRedistDir){$crt=Join-Path $env:VCToolsRedistDir "x64\Microsoft.VC143.CRT";if(Test-Path $crt){$auditArgs+=@("--search",$crt)}}
  python (Join-Path $PSScriptRoot "audit-pe-dependencies.py") @auditArgs
  if($LASTEXITCODE -ne 0){throw "GUI PE dependency audit failed"}

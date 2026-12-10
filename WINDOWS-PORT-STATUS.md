@@ -59,3 +59,17 @@ The GUI is not the whole application. A Windows GUI executable without the engin
 - The workflow currently validates scripts only; it does not claim to build the full application in GitHub Actions.
 
 These files are implementation code and build orchestration, not evidence of a successful Windows binary build.
+
+
+## Further implementation committed
+
+- Added Windows UCRT64 build-host setup and native GUI packaging instructions.
+- Added a relocatable CPython 3.13.17 embeddable runtime stage, with SHA-256 verification of the embeddable archive, signature validation of the temporary installer, and pinned `lz4` / `backports.zstd` dependencies.
+- Added FFmpeg staging from a Windows essentials build, verifying the publisher-provided SHA-256 sidecar and checking for the required `libvpx-vp9` encoder.
+- Added Windows-only upstream adaptations for the `.exe` uam path, win-x64 .NET RID, Windows venv path, and child-process PATH for bundled FFmpeg.
+- Added a first-run payload to the GUI distribution using the upstream `payload.json` contract: pinned source archive, toolkit archive, Python runtime, and hacBrewPack source archive.
+- Added corresponding source-archive generation for the GPL-2.0 hacBrewPack binary.
+
+## Current validation boundary
+
+Only repository writes and source inspection have been completed in this environment. The Windows workflow has not yet run. No Windows binaries, release ZIPs, or clean-machine tests are claimed. The build adapters may still need corrections discovered by an actual Windows build; the next gate is running the Windows CI parser checks, then executing the build scripts on a configured Windows x64 host.

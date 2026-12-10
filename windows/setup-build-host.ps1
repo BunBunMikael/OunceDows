@@ -43,4 +43,4 @@ if($LASTEXITCODE -ne 0){throw "MSYS2 base update failed; close terminals and rer
 if($LASTEXITCODE -ne 0){throw "MSYS2 UCRT64 dependency installation failed"}
 Write-Host "MSYS2 UCRT64 build tools installed at $MSYS2Root"
 Write-Host "Install Windows devkitPro separately and set DEVKITPRO; it supplies the Switch cross-compiler and Switch libraries."
-Write-Host "Install .NET 10 SDK and Visual Studio Build Tools with C++ workload on the build host."
+Write-Host "Install the .NET 10 SDK on the build host; the native Windows GUI is compiled with UCRT64 MinGW."

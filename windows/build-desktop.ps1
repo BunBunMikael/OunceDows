@@ -11,6 +11,10 @@ if(-not(Get-Command cl.exe -ErrorAction SilentlyContinue)){throw "Run from Visua
 if(-not(Get-Command cmake -ErrorAction SilentlyContinue) -or -not(Get-Command ninja -ErrorAction SilentlyContinue)){throw "CMake and Ninja are required."}
 $Source=(Resolve-Path $Source).Path
 $env:PATH="$MSYS2Root\ucrt64\bin;$env:PATH"
+& (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source
+if($LASTEXITCODE -ne 0){throw "Upstream Windows patching failed"}
+& (Join-Path $PSScriptRoot "prepare-ffmpeg.ps1") -SourceRoot $Source
+if($LASTEXITCODE -ne 0){throw "FFmpeg staging failed"}
 Push-Location $Source
 try {
  foreach($script in @("fetch-borealis.sh","fetch-pfd.sh","fetch-fonts.sh")){
@@ -38,6 +42,9 @@ try {
  $pythonSource=Join-Path $Source "external\python"
  if(-not(Test-Path (Join-Path $pythonSource "python.exe"))){throw "Bundled Python runtime is missing; run prepare-python-runtime.ps1 first"}
  Copy-Item $pythonSource (Join-Path $payload "python") -Recurse
+ $ffmpegSource=Join-Path $Source "externalfmpeg"
+ if(-not(Test-Path (Join-Path $ffmpegSource "binfmpeg.exe"))){throw "Bundled FFmpeg missing"}
+ Copy-Item $ffmpegSource (Join-Path $payload "ffmpeg") -Recurse
  Copy-Item $ToolkitZip $payload
  $hbp=Get-ChildItem $Output -Filter "hacbrewpack-source-*.zip" | Select-Object -First 1
  if(-not $hbp){throw "GPL-compliant hacBrewPack source archive is missing from $Output"}

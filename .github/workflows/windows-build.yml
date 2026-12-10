@@ -146,6 +146,8 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Borealis fetch failed" }
             git -C external/borealis submodule update --init --depth 1 library/lib/extern/SDL
             if ($LASTEXITCODE -ne 0) { throw "Borealis SDL2 checkout failed" }
+            ..\..\windows\patch-borealis.ps1 -SourceRoot .
+            if (-not $?) { throw "Borealis MSVC compatibility patch failed" }
             bash -c './scripts/fetch-pfd.sh'
             if ($LASTEXITCODE -ne 0) { throw "PFD fetch failed" }
             bash -c './scripts/fetch-fonts.sh'

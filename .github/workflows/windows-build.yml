@@ -70,6 +70,8 @@ jobs:
           install: >-
             git
             patch
+            coreutils
+            curl
             tar
             xz
             gnupg

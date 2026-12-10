@@ -19,6 +19,9 @@ New-Item -ItemType Directory -Force $pyRoot | Out-Null
 Expand-Archive $zip -DestinationPath $pyRoot
 if(-not(Test-Path (Join-Path $pyRoot "python.exe"))){throw "Python embeddable package did not contain python.exe"}
 if(-not(Test-Path $installer)){Invoke-WebRequest $installerUrl -OutFile $installer}
+$sig=Get-AuthenticodeSignature $installer
+if($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch "Python Software Foundation"){throw "Python installer signature validation failed"}
+if(Test-Path $buildPy){Remove-Item -Recurse -Force $buildPy}
 $installArgs=@("/quiet","InstallAllUsers=0","TargetDir=$buildPy","Include_pip=1","Include_launcher=0","Include_test=0","PrependPath=0","Shortcuts=0")
 $p=Start-Process -FilePath $installer -ArgumentList $installArgs -Wait -PassThru
 if($p.ExitCode -notin @(0,3010)){throw "Temporary Python build installation failed: $($p.ExitCode)"}

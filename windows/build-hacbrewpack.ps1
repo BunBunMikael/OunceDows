@@ -39,7 +39,7 @@ $paramLine=$null
 foreach($line in ($c -split [char]10)){
  if($line.StartsWith($paramPrefix)){ $paramLine=$line; break }
 }
-if($null -eq $paramLine -or -not ($paramLine.Contains("assert( cond )")){throw "Pinned Mbed TLS config.h parameter-hook line changed"}
+if($null -eq $paramLine -or -not ($paramLine.Contains("assert( cond )"))){throw "Pinned Mbed TLS config.h parameter-hook line changed"}
 $c=$c.Replace($paramLine,"#define MBEDTLS_PARAM_FAILED( cond ) ((void) 0)")
 [IO.File]::WriteAllText($config,$c,(New-Object System.Text.UTF8Encoding($false)))
 foreach($option in @("MBEDTLS_CMAC_C","MBEDTLS_CHECK_PARAMS","MBEDTLS_CIPHER_MODE_XTS","MBEDTLS_CIPHER_MODE_CTR","MBEDTLS_PKCS1_V21")){

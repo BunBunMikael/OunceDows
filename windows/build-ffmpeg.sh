@@ -21,7 +21,7 @@ GNUPGHOME="$(mktemp -d)"
 trap 'rm -rf "$GNUPGHOME"' EXIT
 gpg --homedir "$GNUPGHOME" --batch --import "$EXT/ffmpeg-devel.asc" >/dev/null 2>&1
 FINGERPRINTS="$(gpg --homedir "$GNUPGHOME" --batch --with-colons --fingerprint 2>/dev/null | awk -F: '$1 == "fpr" { print $10 }')"
-printf '%s\\n' "$FINGERPRINTS" | grep -qx 'FCF986EA15E6E293A5644F10B4322F04D67658D'
+printf '%s\n' "$FINGERPRINTS" | grep -qx 'FCF986EA15E6E293A5644F10B4322F04D67658D'
 gpg --homedir "$GNUPGHOME" --batch --verify "$EXT/ffmpeg-$FFMPEG_VERSION.tar.xz.asc" "$EXT/ffmpeg-$FFMPEG_VERSION.tar.xz"
 tar -xJf "$EXT/ffmpeg-$FFMPEG_VERSION.tar.xz" -C "$FFMPEG_SRC" --strip-components=1
 

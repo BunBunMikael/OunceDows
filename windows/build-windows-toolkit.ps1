@@ -61,7 +61,7 @@ try {
 # Stage the relocatable Python runtime and the pinned extractor packages.
 & (Join-Path $PSScriptRoot "prepare-python-runtime.ps1") -SourceRoot $Source
 if($? -eq $false){throw "Bundled Python preparation failed"}
-$search=@($ucrt,(Join-Path $MSYS2Root "usr\bin"),(Join-Path $env:DEVKITPRO "tools\bin"))
+$search=@($ucrt,(Join-Path $MSYS2Root "usr\bin"),(Join-Path $env:DEVKITPRO "tools\bin"),(Join-Path $env:SystemRoot "System32"))
 foreach($candidate in @(
  (Join-Path $MSYS2Root "mingw64\bin"),
  (Join-Path $env:DEVKITPRO "msys2\mingw64\bin"),

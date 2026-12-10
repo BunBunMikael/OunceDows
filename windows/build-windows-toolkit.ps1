@@ -30,7 +30,7 @@ git -C $Source fetch --quiet origin $pin
 git -C $Source checkout --quiet --detach $pin
 if((git -C $Source rev-parse HEAD).Trim() -ne $pin){throw "Upstream source pin mismatch"}
 & (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source
-if($LASTEXITCODE -ne 0){throw "Upstream Windows patching failed"}
+if($? -eq $false){throw "Upstream Windows patching failed"}
 & (Join-Path $Source "scripts\fetch-borealis.sh")
 if($LASTEXITCODE -ne 0){throw "Borealis checkout failed"}
 Push-Location (Join-Path $Source "external\borealis")
@@ -40,9 +40,9 @@ try {
 } finally {Pop-Location}
 # Build dependencies using this port's Windows adapters.
 & (Join-Path $PSScriptRoot "build-hacbrewpack.ps1") -SourceRoot $Source
-if($LASTEXITCODE -ne 0){throw "hacBrewPack build failed"}
+if($? -eq $false){throw "hacBrewPack build failed"}
 & (Join-Path $PSScriptRoot "build-shader-tools.ps1") -SourceRoot $Source
-if($LASTEXITCODE -ne 0){throw "Shader toolchain build failed"}
+if($? -eq $false){throw "Shader toolchain build failed"}
 Push-Location $Source
 try {
  bash -lc 'export DEVKITPRO="$(cygpath -u "$DEVKITPRO_WIN")"; ./scripts/bootstrap.sh'
@@ -58,7 +58,7 @@ try {
 } finally {Pop-Location}
 # Stage the relocatable Python runtime and the pinned extractor packages.
 & (Join-Path $PSScriptRoot "prepare-python-runtime.ps1") -SourceRoot $Source
-if($LASTEXITCODE -ne 0){throw "Bundled Python preparation failed"}
+if($? -eq $false){throw "Bundled Python preparation failed"}
 $search=@($ucrt,(Join-Path $MSYS2Root "usr\bin"),(Join-Path $env:DEVKITPRO "tools\bin"))
 if($env:VCToolsRedistDir){$crt=Join-Path $env:VCToolsRedistDir "x64\Microsoft.VC143.CRT";if(Test-Path $crt){$search+= $crt}}
 $args=@("--source",$Source,"--out",$Output,"--objdump",(Join-Path $ucrt "objdump.exe"),"--msys2-root",$MSYS2Root)

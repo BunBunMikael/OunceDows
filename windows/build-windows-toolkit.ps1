@@ -10,18 +10,19 @@ Set-StrictMode -Version Latest
 $repoRoot=(Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $Source=[IO.Path]::GetFullPath($Source); $Output=[IO.Path]::GetFullPath($Output)
 if(-not $MSYS2Root){throw "Set MSYS2_ROOT to the MSYS2 installation root."}
+$MSYS2Root=(Resolve-Path $MSYS2Root).Path
 $ucrt=Join-Path $MSYS2Root "ucrt64\bin"
 if(-not(Test-Path (Join-Path $ucrt "g++.exe"))){throw "MSYS2 UCRT64 compiler missing: $ucrt"}
-foreach($tool in @("git","python","cmake","ninja","dotnet")) {
- if(-not(Get-Command $tool -ErrorAction SilentlyContinue)){throw "Build-host tool missing: $tool"}
-}
-if(-not $env:DEVKITPRO){throw "DEVKITPRO must point to the Windows devkitPro installation."}
+if(-not $env:DEVKITPRO){throw "DEVKITPRO must point to the Windows devkitPro installation; run setup-devkitpro.ps1 first."}
 if(-not(Test-Path (Join-Path $env:DEVKITPRO "devkitA64\bin\aarch64-none-elf-gcc.exe"))){throw "devkitA64 compiler missing"}
 $env:MSYS2_ROOT=$MSYS2Root
 $env:MSYSTEM="UCRT64"
 $env:CHERE_INVOKING="1"
 $env:DEVKITPRO_WIN=$env:DEVKITPRO
 $env:PATH="$ucrt;$MSYS2Root\usr\bin;$env:DEVKITPRO\tools\bin;$env:DEVKITPRO\devkitA64\bin;$env:PATH"
+foreach($tool in @("git","python","cmake","ninja","dotnet")) {
+ if(-not(Get-Command $tool -ErrorAction SilentlyContinue)){throw "Build-host tool missing: $tool"}
+}
 if($Clean -and (Test-Path $Source)){Remove-Item -Recurse -Force $Source}
 if(-not(Test-Path (Join-Path $Source ".git"))){
  New-Item -ItemType Directory -Force (Split-Path $Source) | Out-Null

@@ -51,6 +51,8 @@ The desktop build creates the Windows GUI, builds FFmpeg from its signed LGPL so
 - \`dist/hacbrewpack-source-<commit>.zip\`
 - \`dist/Ounce2NX-Windows-x64.zip\`
 
+The desktop ZIP launches from `Ounce2NX-Windows-x64/bin/ounce2nx-gui.exe`; the adjacent `share/` folder contains the first-run payload.
+
 ## Important
 
 The current implementation is a build pipeline under active development.

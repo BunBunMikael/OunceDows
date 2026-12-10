@@ -18,7 +18,7 @@ git -C $src checkout --quiet --detach $commit
 if((git -C $src rev-parse HEAD).Trim() -ne $commit){throw "hacBrewPack source revision mismatch"}
 $tar=Join-Path (Split-Path $mbed) "mbedtls-$version.tar.gz"
 if(-not(Test-Path $tar)){
- curl.exe -fL "https://github.com/ARMmbed/mbedtls/archive/v$version.tar.gz" -o $tar
+ curl.exe -fL "https://api.github.com/repos/Mbed-TLS/mbedtls/tarball/v$version" -o $tar
 }
  $actual=(sha256sum $tar).Split(" ")[0].Trim()
 if($actual -ne $sha){throw "Mbed TLS archive SHA-256 mismatch: expected $sha, got $actual"}

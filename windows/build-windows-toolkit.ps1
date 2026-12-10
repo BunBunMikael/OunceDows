@@ -63,6 +63,14 @@ try {
 & (Join-Path $PSScriptRoot "prepare-python-runtime.ps1") -SourceRoot $Source
 if($? -eq $false){throw "Bundled Python preparation failed"}
 $search=@($ucrt,(Join-Path $MSYS2Root "usr\bin"),(Join-Path $env:DEVKITPRO "tools\bin"))
+foreach($candidate in @(
+ (Join-Path $MSYS2Root "mingw64\bin"),
+ (Join-Path $env:DEVKITPRO "msys2\mingw64\bin"),
+ (Join-Path $env:DEVKITPRO "msys2\ucrt64\bin"),
+ (Join-Path $env:DEVKITPRO "msys2\usr\bin")
+)){
+ if(Test-Path $candidate){$search+=$candidate}
+}
 if($env:VCToolsRedistDir){$crt=Join-Path $env:VCToolsRedistDir "x64\Microsoft.VC143.CRT";if(Test-Path $crt){$search+= $crt}}
 $args=@("--source",$Source,"--out",$Output,"--objdump",(Join-Path $ucrt "objdump.exe"),"--msys2-root",$MSYS2Root)
 foreach($p in $search){$args+=@("--dll-search",$p)}

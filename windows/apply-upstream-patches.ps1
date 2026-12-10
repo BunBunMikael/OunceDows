@@ -7,7 +7,7 @@ $make=Join-Path $root "app\Makefile"
 $m=Get-Content $make -Raw
 $old='ifneq ($(wildcard $(abspath $(TOPDIR)/../external/bin/o2n-uam)),)'
 $new='ifneq ($(wildcard $(abspath $(TOPDIR)/../external/bin/o2n-uam) $(abspath $(TOPDIR)/../external/bin/o2n-uam.exe)),)'
-if($m.Contains($old)){$m=$m.Replace($old,$new);Set-Content -NoNewline -Encoding utf8 $make $m}
+if($m.Contains($old)){$m=$m.Replace($old,$new);[IO.File]::WriteAllText($make,$m,(New-Object System.Text.UTF8Encoding($false)))}
 elseif(-not $m.Contains($new)){throw "Could not locate uam feature-detection line in app/Makefile"}
 $shader=Join-Path $root "scripts\build-shader-tools.sh"
 $s=Get-Content $shader -Raw
@@ -25,5 +25,5 @@ $s=$s.Replace('cp "$UAM_SRC/build/uam" "$UAM_BIN.tmp"','cp "$UAM_OUTPUT" "$UAM_B
 $s=$s.Replace('aarch64) rid=linux-arm64 ;;','aarch64) rid=linux-arm64 ;;' + [Environment]::NewLine + '            Windows_NT) rid=win-x64 ;;')
 if(-not $s.Contains('UAM_OUTPUT=')){throw "Failed to apply Windows uam executable suffix patch"}
 if(-not $s.Contains('Windows_NT) rid=win-x64')){throw "Failed to apply win-x64 .NET RID patch"}
-Set-Content -NoNewline -Encoding utf8 $shader $s
+[IO.File]::WriteAllText($shader,$s,(New-Object System.Text.UTF8Encoding($false)))
 Write-Host "Applied Windows compatibility changes to upstream Makefile and shader build script."

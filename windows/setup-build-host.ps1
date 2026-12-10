@@ -24,13 +24,17 @@ $packages=@(
  "mingw-w64-ucrt-x86_64-bison",
  "mingw-w64-ucrt-x86_64-flex",
  "mingw-w64-ucrt-x86_64-binutils",
+ "mingw-w64-ucrt-x86_64-yasm",
+ "mingw-w64-ucrt-x86_64-pkgconf",
  "mingw-w64-ucrt-x86_64-make",
  "git",
  "patch",
  "tar",
  "curl",
  "zip",
- "unzip"
+ "unzip",
+ "xz",
+ "gnupg"
 )
 & $bash -lc "pacman -Syu --noconfirm"
 if($LASTEXITCODE -ne 0){throw "MSYS2 base update failed; close terminals and rerun setup if MSYS2 requested a restart."}

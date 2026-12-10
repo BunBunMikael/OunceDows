@@ -56,6 +56,25 @@ if($LASTEXITCODE -ne 0){throw "Could not install the Switch development toolchai
 
 $env:DEVKITPRO=Join-Path $MSYS2Root "opt\devkitpro"
 $env:DEVKITA64=Join-Path $env:DEVKITPRO "devkitA64"
+
+# devkitPro's CMake package rejects every native Windows CMake process via
+# CMAKE_HOST_WIN32, including CMake launched from an MSYS2 shell. This guard
+# is incompatible with a native Windows build host, so remove only that
+# platform check while preserving the rest of devkitPro's path initialization.
+$dkpCmakeInit=Join-Path $env:DEVKITPRO "cmake\dkp-initialize-path.cmake"
+if(-not(Test-Path $dkpCmakeInit)){throw "devkitPro CMake initialization file is missing: $dkpCmakeInit"}
+$dkpCmakeText=[IO.File]::ReadAllText($dkpCmakeInit)
+$guard='(?ms)^if\(CMAKE_HOST_WIN32\)\s*message\(FATAL_ERROR\s+"CMake must be installed and launched from msys2: pacman -S cmake"\)\s*endif\(\)\s*'
+$guardMatches=[regex]::Matches($dkpCmakeText,$guard)
+if($guardMatches.Count -eq 1){
+ $dkpCmakeText=[regex]::Replace($dkpCmakeText,$guard,'# Native Windows build host: bypass the unconditional CMAKE_HOST_WIN32 guard.'+[Environment]::NewLine,1)
+ [IO.File]::WriteAllText($dkpCmakeInit,$dkpCmakeText,(New-Object System.Text.UTF8Encoding($false)))
+}elseif($guardMatches.Count -ne 0){
+ throw "Unexpected number of devkitPro CMake host guards: $($guardMatches.Count)"
+}elseif($dkpCmakeText -notmatch 'Native Windows build host: bypass the unconditional CMAKE_HOST_WIN32 guard'){
+ throw "Unrecognized devkitPro CMake initialization guard; refusing to patch $dkpCmakeInit"
+}
+
 $env:PATH="$(Join-Path $env:DEVKITPRO 'tools\bin');$(Join-Path $env:DEVKITA64 'bin');$env:PATH"
 $required=@("aarch64-none-elf-gcc","npdmtool","nacptool","elf2nro","elf2nso")
 foreach($tool in $required){if(-not(Get-Command $tool -ErrorAction SilentlyContinue)){throw "Required devkitPro executable is missing after installation: $tool"}}

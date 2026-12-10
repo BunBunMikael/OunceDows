@@ -9,6 +9,8 @@ $ErrorActionPreference="Stop"
 Set-StrictMode -Version Latest
 if(-not(Get-Command cl.exe -ErrorAction SilentlyContinue)){throw "Run from Visual Studio 2022 x64 Native Tools PowerShell (cl.exe required)."}
 if(-not(Get-Command cmake -ErrorAction SilentlyContinue) -or -not(Get-Command ninja -ErrorAction SilentlyContinue)){throw "CMake and Ninja are required."}
+if(-not $MSYS2Root){throw "Set MSYS2_ROOT to the MSYS2 installation root; its UCRT64 objdump is required for dependency auditing."}
+if(-not(Test-Path (Join-Path $MSYS2Root "ucrt64\bin\objdump.exe"))){throw "MSYS2 UCRT64 objdump.exe is missing."}
 $Source=(Resolve-Path $Source).Path
 $env:PATH="$MSYS2Root\ucrt64\bin;$MSYS2Root\usr\bin;$env:PATH"
 & (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source

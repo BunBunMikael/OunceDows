@@ -31,12 +31,15 @@ git -C $Source checkout --quiet --detach $pin
 if((git -C $Source rev-parse HEAD).Trim() -ne $pin){throw "Upstream source pin mismatch"}
 & (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source
 if($? -eq $false){throw "Upstream Windows patching failed"}
-& (Join-Path $Source "scripts\fetch-borealis.sh")
-if($LASTEXITCODE -ne 0){throw "Borealis checkout failed"}
-Push-Location (Join-Path $Source "external\borealis")
+Push-Location $Source
 try {
- git submodule update --init --depth 1 library/lib/extern/SDL
- if($LASTEXITCODE -ne 0){throw "Borealis SDL2 submodule checkout failed"}
+ bash -lc './scripts/fetch-borealis.sh'
+ if($LASTEXITCODE -ne 0){throw "Borealis checkout failed"}
+ Push-Location (Join-Path $Source "external\borealis")
+ try {
+  git submodule update --init --depth 1 library/lib/extern/SDL
+  if($LASTEXITCODE -ne 0){throw "Borealis SDL2 submodule checkout failed"}
+ } finally {Pop-Location}
 } finally {Pop-Location}
 # Build dependencies using this port's Windows adapters.
 & (Join-Path $PSScriptRoot "build-hacbrewpack.ps1") -SourceRoot $Source

@@ -20,7 +20,7 @@ try {
  git -C $uam clean --quiet -fdx -e build
  git -C $uam apply tools/shaders/uam/o2n-uam.patch
  $patch=(Get-FileHash tools/shaders/uam/o2n-uam.patch -Algorithm SHA256).Hash.ToLower()
- ('#define O2N_UAM_ID "{0}"' -f $patch) | Set-Content (Join-Path $uam "source\o2n_id.h")
+ [IO.File]::WriteAllText((Join-Path $uam "source\o2n_id.h"),('#define O2N_UAM_ID "{0}"' -f $patch),(New-Object System.Text.UTF8Encoding($false)))
  if(-not(Test-Path (Join-Path $uam "build\build.ninja"))){
   meson setup --buildtype=release (Join-Path $uam "build") $uam
   if($LASTEXITCODE -ne 0){throw "Meson uam configure failed"}

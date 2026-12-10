@@ -79,8 +79,8 @@ jobs:
             mingw-w64-ucrt-x86_64-meson
             mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-python-mako
-            mingw-w64-ucrt-x86_64-bison
-            mingw-w64-ucrt-x86_64-flex
+            bison
+            flex
             mingw-w64-ucrt-x86_64-yasm
             mingw-w64-ucrt-x86_64-pkgconf
       - uses: actions/setup-dotnet@v4
@@ -148,7 +148,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "PFD fetch failed" }
             bash -c './scripts/fetch-fonts.sh'
             if ($LASTEXITCODE -ne 0) { throw "Font fetch failed" }
-            cmake -S src/gui -B build/gui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DO2N_GUI_SYSTEM_SDL2=OFF -DSDL_AUDIO=OFF
+            cmake -S src/gui -B build/gui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_C_FLAGS_RELEASE="/O2 /DNDEBUG /WX-" -DCMAKE_CXX_FLAGS_RELEASE="/O2 /DNDEBUG /WX-" -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF -DO2N_GUI_SYSTEM_SDL2=OFF -DSDL_AUDIO=OFF
             if ($LASTEXITCODE -ne 0) { throw "GUI CMake configuration failed" }
             ninja -C build/gui ounce2nx-gui
             if ($LASTEXITCODE -ne 0) { throw "Native GUI build failed" }

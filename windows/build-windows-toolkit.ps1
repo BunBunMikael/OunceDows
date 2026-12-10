@@ -12,7 +12,7 @@ $Source=[IO.Path]::GetFullPath($Source); $Output=[IO.Path]::GetFullPath($Output)
 if(-not $MSYS2Root){throw "Set MSYS2_ROOT to the MSYS2 installation root."}
 $ucrt=Join-Path $MSYS2Root "ucrt64\bin"
 if(-not(Test-Path (Join-Path $ucrt "g++.exe"))){throw "MSYS2 UCRT64 compiler missing: $ucrt"}
-foreach($tool in @("git","python","cmake","ninja","dotnet","pwsh")) {
+foreach($tool in @("git","python","cmake","ninja","dotnet")) {
  if(-not(Get-Command $tool -ErrorAction SilentlyContinue)){throw "Build-host tool missing: $tool"}
 }
 if(-not $env:DEVKITPRO){throw "DEVKITPRO must point to the Windows devkitPro installation."}

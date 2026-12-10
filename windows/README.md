@@ -10,7 +10,7 @@ Required build-host components:
 
 - Windows 10/11 x64.
 - MSYS2 UCRT64 GCC toolchain, CMake, Ninja and Python (installed by the setup script).
-- Windows devkitPro installation with devkitA64, libnx, deko3d and switch-tools.
+- devkitPro Switch toolchain packages (installed by the setup script).
 - .NET 10 SDK.
 - Git and Python 3.
 - MSYS2 UCRT64, installed only on the build host.

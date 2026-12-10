@@ -12,14 +12,14 @@ if(-not(Get-Command cmake -ErrorAction SilentlyContinue) -or -not(Get-Command ni
 $Source=(Resolve-Path $Source).Path
 $env:PATH="$MSYS2Root\ucrt64\bin;$MSYS2Root\usr\bin;$env:PATH"
 & (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source
-if($LASTEXITCODE -ne 0){throw "Upstream Windows patching failed"}
+if($? -eq $false){throw "Upstream Windows patching failed"}
 & (Join-Path $PSScriptRoot "prepare-ffmpeg.ps1") -SourceRoot $Source
 Push-Location (Join-Path $Source "external\borealis")
 try {
  git submodule update --init --depth 1 library/lib/extern/SDL
  if($LASTEXITCODE -ne 0){throw "Borealis SDL2 submodule checkout failed"}
 } finally {Pop-Location}
-if($LASTEXITCODE -ne 0){throw "FFmpeg staging failed"}
+if($? -eq $false){throw "FFmpeg staging failed"}
 Push-Location $Source
 try {
  foreach($script in @("fetch-borealis.sh","fetch-pfd.sh","fetch-fonts.sh")){

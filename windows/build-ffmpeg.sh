@@ -11,12 +11,18 @@ BUILD="$EXT/ffmpeg-build"
 PREFIX="$EXT/ffmpeg-stage"
 OUT="$EXT/ffmpeg"
 
-for tool in git make gcc yasm pkg-config tar; do
+for tool in git make gcc yasm pkg-config tar gpg; do
     command -v "$tool" >/dev/null 2>&1 || { echo "build-ffmpeg: missing $tool" >&2; exit 1; }
 done
 
 rm -rf "$FFMPEG_SRC" "$BUILD" "$PREFIX" "$OUT"
 mkdir -p "$FFMPEG_SRC" "$BUILD" "$PREFIX" "$OUT"
+GNUPGHOME="$(mktemp -d)"
+trap 'rm -rf "$GNUPGHOME"' EXIT
+gpg --homedir "$GNUPGHOME" --batch --import "$EXT/ffmpeg-devel.asc" >/dev/null 2>&1
+FINGERPRINTS="$(gpg --homedir "$GNUPGHOME" --batch --with-colons --fingerprint 2>/dev/null | awk -F: '$1 == "fpr" { print $10 }')"
+printf '%s\\n' "$FINGERPRINTS" | grep -qx 'FCF986EA15E6E293A5644F10B4322F04D67658D'
+gpg --homedir "$GNUPGHOME" --batch --verify "$EXT/ffmpeg-$FFMPEG_VERSION.tar.xz.asc" "$EXT/ffmpeg-$FFMPEG_VERSION.tar.xz"
 tar -xJf "$EXT/ffmpeg-$FFMPEG_VERSION.tar.xz" -C "$FFMPEG_SRC" --strip-components=1
 
 if [ -f "$EXT/libvpx-$VPX_COMMIT.tar.gz" ]; then

@@ -73,3 +73,13 @@ These files are implementation code and build orchestration, not evidence of a s
 ## Current validation boundary
 
 Only repository writes and source inspection have been completed in this environment. The Windows workflow has not yet run. No Windows binaries, release ZIPs, or clean-machine tests are claimed. The build adapters may still need corrections discovered by an actual Windows build; the next gate is running the Windows CI parser checks, then executing the build scripts on a configured Windows x64 host.
+
+
+## CI state at latest check
+
+- Windows static-validation workflow run: `48601323272` (run 35), queued at the time checked.
+- This workflow validates Python syntax and PowerShell parsing only. It is not a native component build.
+
+## Distribution compliance item still open
+
+The staged FFmpeg package is a static GPLv3 build. Before redistributing it, the matching complete corresponding source and build configuration for that exact binary must be included or otherwise made available in a GPL-compliant manner. The current staging script copies the archive's license/readme files but does not yet establish a complete corresponding-source package. This is a release blocker, not something to waive.

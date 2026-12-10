@@ -31,6 +31,13 @@ git -C $Source checkout --quiet --detach $pin
 if((git -C $Source rev-parse HEAD).Trim() -ne $pin){throw "Upstream source pin mismatch"}
 & (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source
 if($LASTEXITCODE -ne 0){throw "Upstream Windows patching failed"}
+& (Join-Path $Source "scripts\fetch-borealis.sh")
+if($LASTEXITCODE -ne 0){throw "Borealis checkout failed"}
+Push-Location (Join-Path $Source "external\borealis")
+try {
+ git submodule update --init --depth 1 library/lib/extern/SDL
+ if($LASTEXITCODE -ne 0){throw "Borealis SDL2 submodule checkout failed"}
+} finally {Pop-Location}
 # Build dependencies using this port's Windows adapters.
 & (Join-Path $PSScriptRoot "build-hacbrewpack.ps1") -SourceRoot $Source
 if($LASTEXITCODE -ne 0){throw "hacBrewPack build failed"}
@@ -40,11 +47,6 @@ Push-Location $Source
 try {
  bash -lc 'export DEVKITPRO="$(cygpath -u "$DEVKITPRO_WIN")"; ./scripts/bootstrap.sh'
  if($LASTEXITCODE -ne 0){throw "Upstream bootstrap failed"}
- Push-Location (Join-Path $Source "external\borealis")
- try {
-  git submodule update --init --depth 1 library/lib/extern/SDL
-  if($LASTEXITCODE -ne 0){throw "Borealis SDL2 submodule checkout failed"}
- } finally {Pop-Location}
  bash -lc 'export DEVKITPRO="$(cygpath -u "$DEVKITPRO_WIN")"; source scripts/env.sh && make app'
  if($LASTEXITCODE -ne 0){throw "Switch runtime/settings build failed"}
  cmake -S src/gui -B build/gui -G Ninja -DCMAKE_BUILD_TYPE=Release

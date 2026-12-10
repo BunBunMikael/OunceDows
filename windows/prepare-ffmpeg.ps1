@@ -67,7 +67,7 @@ The build deliberately does not enable GPL or nonfree FFmpeg components.
 The exact source archives, signature, public key, and build script are included.
 "@
 [IO.File]::WriteAllText((Join-Path $sourceDir "build-configuration.txt"),$config,(New-Object System.Text.UTF8Encoding($false)))
-$readme="Corresponding source for the bundled FFmpeg 8.0.4 and statically linked libvpx. FFmpeg source is distributed under LGPL-2.1-or-later; libvpx is BSD-3-Clause. The FFmpeg release signature and official signing key are included. Rebuild with build-ffmpeg.sh using MSYS2 UCRT64, GNU make, GCC, yasm, pkg-config and tar. The build explicitly leaves GPL and nonfree components disabled."
+$readme="Corresponding source for the bundled FFmpeg 8.0.4 and statically linked libvpx. FFmpeg source is distributed under LGPL-2.1-or-later; libvpx is BSD-3-Clause. The FFmpeg release signature and official signing key are included. Rebuild with build-ffmpeg.sh using MSYS2 UCRT64, GNU make, GCC, yasm, pkg-config and tar. The build explicitly leaves GPL and nonfree components disabled. To rebuild from this archive, create a working source tree and its external folder, copy ffmpeg-8.0.4.tar.xz and libvpx-d168454ecd099805c675d4a98c66f4891373302a.tar.gz into external, then run build-ffmpeg.sh with the working tree path."
 [IO.File]::WriteAllText((Join-Path $sourceDir "README.txt"),$readme,(New-Object System.Text.UTF8Encoding($false)))
 $sourceZip=Join-Path $outDir "ffmpeg-source-$version-libvpx-1.15.2.zip"
 if(Test-Path $sourceZip){Remove-Item $sourceZip}

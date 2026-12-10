@@ -29,6 +29,7 @@ $fingerprints=@(& $gpg --homedir $gnupgHome --batch --with-colons --fingerprint 
 if($fingerprints -notcontains "FCF986EA15E6E293A5644F10B4322F04D67658D8"){throw "The imported FFmpeg signing key fingerprint is not the pinned official key"}
 & $gpg --homedir $gnupgHome --batch --verify $signature $archive
 if($LASTEXITCODE -ne 0){throw "FFmpeg source signature verification failed"}
+Copy-Item $key (Join-Path $root "external\ffmpeg-devel.asc") -Force
 $env:MSYS2_ROOT=$MSYS2Root
 $env:PATH="$(Join-Path $MSYS2Root 'ucrt64\bin');$(Join-Path $MSYS2Root 'usr\bin');$env:PATH"
 $script=& $cygpath -u (Join-Path $PSScriptRoot "build-ffmpeg.sh")

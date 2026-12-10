@@ -33,7 +33,7 @@ try {
  Copy-Item docs\licences.md (Join-Path $stage "THIRD-PARTY-LICENSES.md")
  # The GUI first-run bootstrap consumes the same payload contract as upstream's AppImage.
  if(-not(Test-Path $ToolkitZip)){throw "Build the Windows toolkit first; missing $ToolkitZip"}
- $payload=Join-Path $stage "payload"
+ $payload=Join-Path $stage "share\ounce2nx\payload"
  New-Item -ItemType Directory -Force $payload | Out-Null
  $pythonSource=Join-Path $Source "external\python"
  if(-not(Test-Path (Join-Path $pythonSource "python.exe"))){throw "Bundled Python runtime is missing; run prepare-python-runtime.ps1 first"}
@@ -50,7 +50,7 @@ try {
  $hbpName=(Split-Path $hbp.FullName -Leaf)
  $sha={param($p)(Get-FileHash $p -Algorithm SHA256).Hash.ToLower()}
  $doc=@{owner="traumzip";repo="Ounce2NX";ref=$commit;commit=$commit;python="cpython-3.13.17-windows-x86_64";source="source.zip";source_sha256=(& $sha $sourceZip);toolkit=$toolkitName;toolkit_sha256=(& $sha (Join-Path $payload $toolkitName));hacbrewpack_source=$hbpName;hacbrewpack_source_sha256=(& $sha (Join-Path $payload $hbpName))}
- $doc | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $payload "payload.json") -Encoding utf8
+ [IO.File]::WriteAllText((Join-Path $payload "payload.json"),($doc | ConvertTo-Json -Depth 5),(New-Object System.Text.UTF8Encoding($false)))
  $auditArgs=@("--root",$stage,"--objdump",(Join-Path $MSYS2Root "ucrt64\bin\objdump.exe"),"--search",(Join-Path $MSYS2Root "ucrt64\bin"),"--manifest",(Join-Path $stage "pe-dependencies.json"))
  if($env:VCToolsRedistDir){$crt=Join-Path $env:VCToolsRedistDir "x64\Microsoft.VC143.CRT";if(Test-Path $crt){$auditArgs+=@("--search",$crt)}}
  python (Join-Path $PSScriptRoot "audit-pe-dependencies.py") @auditArgs

@@ -25,7 +25,7 @@ if($LASTEXITCODE -ne 0){throw "Could not install the official devkitPro keyring"
 $confText=[IO.File]::ReadAllText($conf)
 $nl=[Environment]::NewLine
 if(-not $confText.Contains("XferCommand = /usr/bin/curl -A dkp-buildscript")){
- $confText=$confText.Replace("[options]","[options]"+$nl+"XferCommand = /usr/bin/curl -A dkp-buildscript --retry 3 --retry-delay 2 -L -C - -f -o %o %u")
+ $confText=$confText.Replace("[options]","[options]"+$nl+"XferCommand = /usr/bin/curl -A Mozilla/5.0` (Windows` NT` 10.0;` Win64;` x64)` AppleWebKit/537.36` (KHTML,` like` Gecko)` Chrome/120.0.0.0` Safari/537.36 --retry 3 --retry-delay 2 -L -C - -f -o %o %u")
 }
 if(-not $confText.Contains("[dkp-libs]")){
  $confText=$confText.TrimEnd()+$nl+$nl+'[dkp-libs]'+$nl+'Server = https://downloads.devkitpro.org/packages'+$nl
@@ -36,6 +36,9 @@ if(-not $confText.Contains("[dkp-windows]")){
 [IO.File]::WriteAllText($conf,$confText,(New-Object System.Text.UTF8Encoding($false)))
 & $bash -lc "pacman -Sy --noconfirm"
 if($LASTEXITCODE -ne 0){throw "Could not synchronize devkitPro package repositories"}
+$confText=[IO.File]::ReadAllText($conf)
+$confText=$confText.Replace("Mozilla/5.0` (Windows` NT` 10.0;` Win64;` x64)` AppleWebKit/537.36` (KHTML,` like` Gecko)` Chrome/120.0.0.0` Safari/537.36","dkp-buildscript")
+[IO.File]::WriteAllText($conf,$confText,(New-Object System.Text.UTF8Encoding($false)))
 & $bash -lc "pacman -S --needed --noconfirm switch-dev devkitA64 dkp-toolchain-vars libnx deko3d switch-tools switch-mesa switch-libdrm_nouveau switch-sdl2"
 if($LASTEXITCODE -ne 0){throw "Could not install the Switch development toolchain"}
 $env:DEVKITPRO=Join-Path $MSYS2Root "opt\devkitpro"

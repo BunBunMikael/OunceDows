@@ -66,6 +66,27 @@ def main():
  with zipfile.ZipFile(tmp,"w",zipfile.ZIP_DEFLATED) as z:
   for p in sorted(stage.rglob("*")):
    if p.is_file(): z.write(p,p.relative_to(stage).as_posix())
- tmp.replace(target); (out/"SHA256SUMS").write_text(f"{sha(target)}  {target.name}\n",encoding="ascii")
- print(f"Created {target}")
+ tmp.replace(target)
+ # GPL-2.0 requires the corresponding hacBrewPack source to accompany the binary.
+ hbp_src=root/"external/hacBrewPack-src"
+ hbp_commit=subprocess.check_output(["git","-C",str(hbp_src),"rev-parse","HEAD"],text=True).strip()
+ expected="1a5f378c1b5747c603f4a50a4a97d86cc7c05fd4"
+ if hbp_commit!=expected: raise SystemExit("hacBrewPack source checkout does not match the pinned binary source")
+ mbed=root/"external/mbedtls-2.16.12.tar.gz"
+ if not mbed.is_file(): raise SystemExit("pinned Mbed TLS source archive missing")
+ source_zip=out/f"hacbrewpack-source-{hbp_commit[:12]}.zip"
+ tmp_source=source_zip.with_suffix(".zip.tmp")
+ prefix=f"hacBrewPack-{hbp_commit[:12]}/"
+ subprocess.run(["git","-C",str(hbp_src),"archive","--format=zip","--prefix="+prefix,"-o",str(tmp_source),hbp_commit,"--",".",":(exclude)src/mbedtls"],check=True)
+ with zipfile.ZipFile(tmp_source,"a",zipfile.ZIP_DEFLATED) as z:
+  z.write(mbed,"mbedtls-2.16.12.tar.gz")
+  build_script=root/"scripts/build-hacbrewpack.sh"
+  if build_script.is_file(): z.write(build_script,"build-hacbrewpack.sh")
+  windows_script=Path(__file__).with_name("build-hacbrewpack.ps1")
+  z.write(windows_script,"build-hacbrewpack-windows.ps1")
+  z.writestr("README.txt","Corresponding GPL-2.0 hacBrewPack source. Built from the pinned commit against the official Mbed TLS 2.16.12 archive included here. Windows build adapter included.\n")
+ tmp_source.replace(source_zip)
+ sums=f"{sha(target)}  {target.name}\n{sha(source_zip)}  {source_zip.name}\n"
+ (out/"SHA256SUMS").write_text(sums,encoding="ascii")
+ print(f"Created {target} and {source_zip}")
 if __name__=="__main__": main()

@@ -27,7 +27,10 @@ $pin="77a4656bf421d44cf13c8f24621562aef30b97c2"
 git -C $Source fetch --quiet origin $pin
 git -C $Source checkout --quiet --detach $pin
 if((git -C $Source rev-parse HEAD).Trim() -ne $pin){throw "Upstream source pin mismatch"}
-# Dependencies are built from the pinned upstream scripts and this port's Windows adapters.
+# Apply deterministic Windows compatibility adaptations to the pinned upstream checkout.
+& (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source
+if($LASTEXITCODE -ne 0){throw "Upstream Windows patching failed"}
+# Build dependencies using this port's Windows adapters.
 & (Join-Path $PSScriptRoot "build-hacbrewpack.ps1") -SourceRoot $Source
 if($LASTEXITCODE -ne 0){throw "hacBrewPack build failed"}
 & (Join-Path $PSScriptRoot "build-shader-tools.ps1") -SourceRoot $Source

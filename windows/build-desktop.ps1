@@ -31,6 +31,8 @@ try {
     git submodule update --init --depth 1 library/lib/extern/SDL
     if($LASTEXITCODE -ne 0){throw "Borealis SDL2 submodule checkout failed"}
    } finally {Pop-Location}
+   & (Join-Path $PSScriptRoot "patch-borealis.ps1") -SourceRoot $Source
+   if($? -eq $false){throw "Borealis MSVC compatibility patch failed"}
   }
  }
  cmake -S src/gui -B build/gui -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_C_FLAGS_RELEASE="/O2 /DNDEBUG /WX-" -DCMAKE_CXX_FLAGS_RELEASE="/O2 /DNDEBUG /WX-" -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF -DO2N_GUI_SYSTEM_SDL2=OFF -DSDL_AUDIO=OFF

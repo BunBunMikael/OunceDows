@@ -12,19 +12,19 @@ $env:MSYSTEM="UCRT64"
 $env:CHERE_INVOKING="1"
 $env:PATH="$(Join-Path $MSYS2Root 'ucrt64\bin');$(Join-Path $MSYS2Root 'usr\bin');$env:PATH"
 $key="BC26F752D25B92CE272E0F44F7FD5492264BB9D0"
-& $bash -lc "pacman-key --recv-keys $key --keyserver hkps://keyserver.ubuntu.com"
-if($LASTEXITCODE -ne 0){throw "Could not retrieve the devkitPro package-signing key"}
-& $bash -lc "pacman-key --lsign-key $key"
-if($LASTEXITCODE -ne 0){throw "Could not locally sign the devkitPro package key"}
-$keyring=Join-Path $env:TEMP "devkitpro-keyring.pkg.tar.xz"
-Invoke-WebRequest "https://pkg.devkitpro.org/devkitpro-keyring.pkg.tar.xz" -OutFile $keyring
+# Use the official devkitPro keyring maintained on GitHub. pkg.devkitpro.org
+# is Cloudflare-protected and blocks non-browser CI clients.
+$keyring=Join-Path $env:TEMP "devkitpro.gpg"
+Invoke-WebRequest "https://raw.githubusercontent.com/devkitPro/devkitpro-keyring/master/devkitpro.gpg" -OutFile $keyring
 $keyringPosix=& (Join-Path $MSYS2Root "usr\bin\cygpath.exe") -u $keyring
-& $bash -lc "pacman -U --noconfirm '$keyringPosix'"
-if($LASTEXITCODE -ne 0){throw "Could not install the official devkitPro keyring"}
+& $bash -lc "pacman-key --add '$keyringPosix'"
+if($LASTEXITCODE -ne 0){throw "Could not import the official devkitPro public keyring"}
+& $bash -lc "pacman-key --lsign-key $key"
+if($LASTEXITCODE -ne 0){throw "Could not locally sign the pinned devkitPro master key"}
 $confText=[IO.File]::ReadAllText($conf)
 if(-not $confText.Contains("[dkp-libs]")){
  $nl=[Environment]::NewLine
- $confText=$confText.TrimEnd()+$nl+$nl+'[dkp-libs]'+$nl+'Server = https://pkg.devkitpro.org/packages'+$nl+$nl+'[dkp-windows]'+$nl+'Server = https://pkg.devkitpro.org/packages/windows/$arch/'+$nl
+ $confText=$confText.TrimEnd()+$nl+$nl+'[dkp-libs]'+$nl+'Server = https://downloads.devkitpro.org/packages'+$nl+$nl+'[dkp-windows]'+$nl+'Server = https://downloads.devkitpro.org/packages/windows/$arch/'+$nl
  [IO.File]::WriteAllText($conf,$confText,(New-Object System.Text.UTF8Encoding($false)))
 }
 & $bash -lc "pacman -Sy --noconfirm"

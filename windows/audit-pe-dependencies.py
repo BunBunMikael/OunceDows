@@ -61,11 +61,11 @@ def main() -> int:
             if found is None:
                 missing.append({"binary":str(binary.relative_to(root)) if binary.is_relative_to(root) else str(binary),"dll":name})
                 continue
-            dest=root/name
+            dest=binary.parent/name
             if not dest.exists() and found.resolve()!=dest.resolve():
                 shutil.copy2(found,dest)
                 queue.append(dest)
-                records.append({"file":name,"source":str(found),"sha256":sha(dest)})
+                records.append({"file":str(dest.relative_to(root)) if dest.is_relative_to(root) else str(dest),"source":str(found),"sha256":sha(dest)})
             elif dest.is_file() and dest not in seen:
                 queue.append(dest)
     result={"format":1,"binaries":[str(p.relative_to(root)) for p in sorted(seen) if p.is_relative_to(root)],

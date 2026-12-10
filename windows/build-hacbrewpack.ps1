@@ -33,7 +33,7 @@ if(-not $c.Contains($cmacMarker) -or -not $c.Contains($checkMarker)){throw "Pinn
 $c=$c.Replace($cmacMarker,"#define MBEDTLS_CMAC_C").Replace($checkMarker,"#define MBEDTLS_CHECK_PARAMS")
 $paramPrefix="//#define MBEDTLS_PARAM_FAILED( cond )"
 $paramLine=$null
-foreach($line in ($c -split "\`n")){
+foreach($line in ($c -split [char]10)){
  if($line.StartsWith($paramPrefix)){ $paramLine=$line; break }
 }
 if(-not $paramLine -or -not $paramLine.Contains("assert( cond )")){throw "Pinned Mbed TLS config.h parameter-hook line changed"}

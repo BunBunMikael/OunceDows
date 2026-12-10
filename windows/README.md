@@ -19,13 +19,14 @@ Run once from PowerShell:
 
     .\windows\setup-build-host.ps1 -InstallMSYS2
 
-Set the environment variables for the current PowerShell session:
+Set MSYS2_ROOT and install the official Switch packages:
 
     $env:MSYS2_ROOT = "C:\msys64"
-    $env:DEVKITPRO = "C:\devkitPro"
+    .\windows\setup-devkitpro.ps1 -MSYS2Root $env:MSYS2_ROOT
 
-Install devkitPro separately; its Switch packages are not interchangeable with
-the MSYS2 UCRT64 packages.
+The setup script verifies the devkitPro signing key, configures the official
+package repositories, installs the Switch toolchain, and sets DEVKITPRO and
+DEVKITA64 in the current PowerShell session.
 
 ## Build sequence
 

@@ -80,7 +80,7 @@ try {
  $ffmpegSourceName=(Split-Path $ffmpegSourceZip.FullName -Leaf)
  $doc=@{owner="traumzip";repo="Ounce2NX";ref=$commit;commit=$commit;python="cpython-3.13.17-windows-x86_64";source="source.zip";source_sha256=(& $sha $sourceZip);toolkit=$toolkitName;toolkit_sha256=(& $sha (Join-Path $payload $toolkitName));hacbrewpack_source=$hbpName;hacbrewpack_source_sha256=(& $sha (Join-Path $payload $hbpName));ffmpeg_source=$ffmpegSourceName;ffmpeg_source_sha256=(& $sha (Join-Path $payload $ffmpegSourceName))}
  [IO.File]::WriteAllText((Join-Path $payload "payload.json"),($doc | ConvertTo-Json -Depth 5),(New-Object System.Text.UTF8Encoding($false)))
- $auditArgs=@("--root",$stage,"--objdump",(Join-Path $MSYS2Root "ucrt64\bin\objdump.exe"),"--search",(Join-Path $MSYS2Root "ucrt64\bin"),"--search",(Join-Path $env:SystemRoot "System32"),"--manifest",(Join-Path $stage "pe-dependencies.json"))
+ $auditArgs=@("--root",$stage,"--objdump",(Join-Path $MSYS2Root "ucrt64\bin\objdump.exe"),"--search",(Join-Path $MSYS2Root "ucrt64\bin"),"--search",(Join-Path $env:SystemRoot "System32"),"--manifest",(Join-Path $Output "pe-dependencies-desktop.json"))
  if($env:VCToolsRedistDir){$crt=Join-Path $env:VCToolsRedistDir "x64\Microsoft.VC143.CRT";if(Test-Path $crt){$auditArgs+=@("--search",$crt)}}
  python (Join-Path $PSScriptRoot "audit-pe-dependencies.py") @auditArgs
  if($LASTEXITCODE -ne 0){throw "GUI PE dependency audit failed"}

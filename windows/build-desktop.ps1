@@ -30,7 +30,9 @@ try {
  Copy-Item docs (Join-Path $stage "docs") -Recurse
  Copy-Item LICENSE (Join-Path $stage "LICENSE")
  Copy-Item docs\licences.md (Join-Path $stage "THIRD-PARTY-LICENSES.md")
- python (Join-Path $PSScriptRoot "audit-pe-dependencies.py") --root $stage --objdump (Join-Path $MSYS2Root "ucrt64\bin\objdump.exe") --search (Join-Path $MSYS2Root "ucrt64\bin") --manifest (Join-Path $stage "pe-dependencies.json")
+ $auditArgs=@("--root",$stage,"--objdump",(Join-Path $MSYS2Root "ucrt64\bin\objdump.exe"),"--search",(Join-Path $MSYS2Root "ucrt64\bin"),"--manifest",(Join-Path $stage "pe-dependencies.json"))
+ if($env:VCToolsRedistDir){$crt=Join-Path $env:VCToolsRedistDir "x64\Microsoft.VC143.CRT";if(Test-Path $crt){$auditArgs+=@("--search",$crt)}}
+ python (Join-Path $PSScriptRoot "audit-pe-dependencies.py") @auditArgs
  if($LASTEXITCODE -ne 0){throw "GUI PE dependency audit failed"}
  $zip=Join-Path $Output "Ounce2NX-Windows-x64.zip"
  New-Item -ItemType Directory -Force $Output | Out-Null

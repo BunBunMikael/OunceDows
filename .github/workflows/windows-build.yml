@@ -43,6 +43,7 @@ jobs:
           python -m unittest discover -s windows/tests -v
           python windows/audit-pe-dependencies.py --help
           python windows/package-toolkit.py --help
+          bash -n windows/build-ffmpeg.sh
       - name: Validate PowerShell scripts
         shell: pwsh
         run: |

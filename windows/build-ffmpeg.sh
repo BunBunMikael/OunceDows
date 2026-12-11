@@ -22,7 +22,7 @@ trap 'rm -rf "$GNUPGHOME"' EXIT
 echo "build-ffmpeg: importing pinned FFmpeg signing key"
 gpg --homedir "$GNUPGHOME" --batch --import "$EXT/ffmpeg-devel.asc"
 FINGERPRINTS="$(gpg --homedir "$GNUPGHOME" --batch --with-colons --fingerprint | awk -F: '$1 == "fpr" { print $10 }')"
-if ! printf '%s\n' "$FINGERPRINTS" | grep -qx 'FCF986EA15E6E293A5644F10B4322F04D67658D'; then
+if ! printf '%s\n' "$FINGERPRINTS" | grep -qx 'FCF986EA15E6E293A5644F10B4322F04D67658D8'; then
     echo "build-ffmpeg: signing-key fingerprint mismatch; received: $FINGERPRINTS" >&2
     exit 1
 fi

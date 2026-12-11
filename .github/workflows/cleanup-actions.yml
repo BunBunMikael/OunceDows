@@ -1,0 +1,68 @@
+name: Clean up old GitHub Actions runs
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 6 * * 3"
+
+permissions:
+  actions: write
+
+concurrency:
+  group: actions-run-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete completed runs outside the retention window
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          keep=5
+          page=1
+          kept=0
+          deleted=0
+          skipped=0
+
+          while :; do
+            response=$(gh api \
+              -H "Accept: application/vnd.github+json" \
+              "/repos/$GH_REPO/actions/runs?per_page=100&page=$page")
+
+            count=$(jq '.workflow_runs | length' <<< "$response")
+            if [ "$count" -eq 0 ]; then
+              break
+            fi
+
+            while IFS=$'\t' read -r run_id status run_number conclusion; do
+              if [ "$status" != "completed" ]; then
+                echo "Keeping active run #$run_number ($status)."
+                continue
+              fi
+
+              if [ "$kept" -lt "$keep" ]; then
+                echo "Keeping completed run #$run_number ($conclusion)."
+                kept=$((kept + 1))
+                continue
+              fi
+
+              echo "Deleting completed run #$run_number ($conclusion, ID $run_id)."
+              gh api --method DELETE \
+                -H "Accept: application/vnd.github+json" \
+                "/repos/$GH_REPO/actions/runs/$run_id"
+              deleted=$((deleted + 1))
+            done < <(jq -r '.workflow_runs[] | [.id, .status, .run_number, (.conclusion // "none")] | @tsv' <<< "$response")
+
+            if [ "$count" -lt 100 ]; then
+              break
+            fi
+            page=$((page + 1))
+          done
+
+          echo "Cleanup complete. Kept $kept recent completed runs; deleted $deleted older completed runs."

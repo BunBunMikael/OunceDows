@@ -51,15 +51,15 @@ if(-not $s.Contains('then rid=win-x64; else')){throw "Failed to apply win-x64 .N
 # The pinned .NET 10 runtime ships additional native runtime/support DLLs.
 # Their licensing is covered by the bundled .NET LICENSE and ThirdPartyNotices.
 # Keep upstream's inventory check, but recognize these legitimate runtime files.
-$licenses=Join-Path $root "scripts\\collect-licenses.py"
+$licenses=Join-Path $root "scripts\collect-licenses.py"
 $l=Get-Content $licenses -Raw
 $oldRuntimePattern='r"createdump)"'
-$newRuntimePattern='r"createdump|clretwrc\\.|mscorrc\\.|msquic\\.)"'
+$newRuntimePattern='r"createdump|clretwrc\.|mscorrc\.|msquic\.)"'
 if($l.Contains($oldRuntimePattern)){
     $l=$l.Replace($oldRuntimePattern,$newRuntimePattern)
     [IO.File]::WriteAllText($licenses,$l,(New-Object System.Text.UTF8Encoding($false)))
 }
-elseif(-not $l.Contains('clretwrc\\.|mscorrc\\.|msquic\\.')){
+elseif(-not $l.Contains('clretwrc\.|mscorrc\.|msquic\.')){
     throw "Could not update the pinned upstream .NET runtime license inventory"
 }
 

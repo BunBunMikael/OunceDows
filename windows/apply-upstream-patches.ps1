@@ -23,6 +23,25 @@ if($d.Contains($oldSdlInclude) -and -not $d.Contains("#undef main")){
 elseif(-not $d.Contains("#undef main")){
     throw "Could not locate SDL include in src/gui/desk.cpp for main macro compatibility patch"
 }
+# SDL2's Windows startup library calls an unmangled SDL_main symbol.
+# Define that entry point explicitly; other platforms retain the ordinary main.
+$guiMain=Join-Path $root "src\\gui\\main.cpp"
+$gm=Get-Content $guiMain -Raw
+$oldMain='int main(int argc, char* argv[])'
+$newMain=@'
+#if defined(_WIN32)
+extern "C" int SDL_main(int argc, char* argv[])
+#else
+int main(int argc, char* argv[])
+#endif
+'@
+if($gm.Contains($oldMain)){
+    $gm=$gm.Replace($oldMain,$newMain.TrimEnd())
+    [IO.File]::WriteAllText($guiMain,$gm,(New-Object System.Text.UTF8Encoding($false)))
+}
+elseif(-not $gm.Contains('extern "C" int SDL_main(int argc, char* argv[])')){
+    throw "Could not patch desktop entry point for SDL2 Windows startup"
+}
 $make=Join-Path $root "app\Makefile"
 $m=Get-Content $make -Raw
 $old='ifneq ($(wildcard $(abspath $(TOPDIR)/../external/bin/o2n-uam)),)'

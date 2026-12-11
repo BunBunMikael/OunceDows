@@ -18,6 +18,10 @@ foreach($tool in @("gcc","g++","windres","cmake","ninja")){
  if(-not(Get-Command $tool -ErrorAction SilentlyContinue)){throw "Missing MSYS2 UCRT64 build tool: $tool"}
 }
 $Source=(Resolve-Path $Source).Path
+# Resolve output and payload paths before Push-Location changes the working directory.
+$Output=[IO.Path]::GetFullPath($Output)
+$ToolkitZip=[IO.Path]::GetFullPath($ToolkitZip)
+New-Item -ItemType Directory -Force $Output | Out-Null
 & (Join-Path $PSScriptRoot "apply-upstream-patches.ps1") -SourceRoot $Source
 if($? -eq $false){throw "Upstream Windows patching failed"}
 & (Join-Path $PSScriptRoot "prepare-ffmpeg.ps1") -SourceRoot $Source -Output $Output -MSYS2Root $MSYS2Root

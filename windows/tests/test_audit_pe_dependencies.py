@@ -32,6 +32,12 @@ class DependencyAuditTests(unittest.TestCase):
         self.assertTrue(audit.is_windows_system("kernel32.dll"))
         self.assertTrue(audit.is_windows_system("api-ms-win-core-file-l1-2-0.dll"))
 
+    def test_bundled_cpython_dll_satisfies_extension_import(self):
+        bundled = {"python313.dll", "python.exe", "_zstd.pyd"}
+        self.assertTrue(audit.is_bundled_python_runtime("python313.dll", bundled))
+        self.assertFalse(audit.is_bundled_python_runtime("python312.dll", bundled))
+        self.assertFalse(audit.is_bundled_python_runtime("vcruntime140.dll", bundled))
+
     def test_scans_pyd_imports(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

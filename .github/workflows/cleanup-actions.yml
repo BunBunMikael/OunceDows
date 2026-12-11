@@ -28,8 +28,10 @@ jobs:
           page=1
           kept=0
           deleted=0
-          skipped=0
+          runs_file=$(mktemp)
+          trap 'rm -f "$runs_file"' EXIT
 
+          # Collect the run list before deleting anything so pagination cannot skip entries.
           while :; do
             response=$(gh api \
               -H "Accept: application/vnd.github+json" \
@@ -40,29 +42,31 @@ jobs:
               break
             fi
 
-            while IFS=$'\t' read -r run_id status run_number conclusion; do
-              if [ "$status" != "completed" ]; then
-                echo "Keeping active run #$run_number ($status)."
-                continue
-              fi
-
-              if [ "$kept" -lt "$keep" ]; then
-                echo "Keeping completed run #$run_number ($conclusion)."
-                kept=$((kept + 1))
-                continue
-              fi
-
-              echo "Deleting completed run #$run_number ($conclusion, ID $run_id)."
-              gh api --method DELETE \
-                -H "Accept: application/vnd.github+json" \
-                "/repos/$GH_REPO/actions/runs/$run_id"
-              deleted=$((deleted + 1))
-            done < <(jq -r '.workflow_runs[] | [.id, .status, .run_number, (.conclusion // "none")] | @tsv' <<< "$response")
+            jq -r '.workflow_runs[] | [.id, .status, .run_number, (.conclusion // "none")] | @tsv' <<< "$response" >> "$runs_file"
 
             if [ "$count" -lt 100 ]; then
               break
             fi
             page=$((page + 1))
           done
+
+          while IFS=$'\t' read -r run_id status run_number conclusion; do
+            if [ "$status" != "completed" ]; then
+              echo "Keeping active run #$run_number ($status)."
+              continue
+            fi
+
+            if [ "$kept" -lt "$keep" ]; then
+              echo "Keeping completed run #$run_number ($conclusion)."
+              kept=$((kept + 1))
+              continue
+            fi
+
+            echo "Deleting completed run #$run_number ($conclusion, ID $run_id)."
+            gh api --method DELETE \
+              -H "Accept: application/vnd.github+json" \
+              "/repos/$GH_REPO/actions/runs/$run_id"
+            deleted=$((deleted + 1))
+          done < "$runs_file"
 
           echo "Cleanup complete. Kept $kept recent completed runs; deleted $deleted older completed runs."

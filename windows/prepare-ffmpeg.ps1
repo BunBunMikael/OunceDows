@@ -23,11 +23,17 @@ if(-not(Test-Path $signature)){Invoke-WebRequest "https://ffmpeg.org/releases/ff
 Invoke-WebRequest "https://ffmpeg.org/ffmpeg-devel.asc" -OutFile $key
 $gnupgHome=Join-Path $env:TEMP "o2n-ffmpeg-gnupg"
 New-Item -ItemType Directory -Force $gnupgHome | Out-Null
-& $gpg --homedir $gnupgHome --batch --import $key | Out-Null
+# MSYS2's GPG expects POSIX paths. Passing PowerShell's native Windows paths
+# makes GPG prepend its current directory and fail to create the keyring.
+$gnupgHomePosix=& $cygpath -u $gnupgHome
+$keyPosix=& $cygpath -u $key
+$signaturePosix=& $cygpath -u $signature
+$archivePosix=& $cygpath -u $archive
+& $gpg --homedir $gnupgHomePosix --batch --import $keyPosix | Out-Null
 if($LASTEXITCODE -ne 0){throw "Could not import the official FFmpeg signing key"}
-$fingerprints=@(& $gpg --homedir $gnupgHome --batch --with-colons --fingerprint 2>$null | Where-Object {$_ -like "fpr:*"} | ForEach-Object {($_ -split ":")[9]})
+$fingerprints=@(& $gpg --homedir $gnupgHomePosix --batch --with-colons --fingerprint 2>$null | Where-Object {$_ -like "fpr:*"} | ForEach-Object {($_ -split ":")[9]})
 if($fingerprints -notcontains "FCF986EA15E6E293A5644F10B4322F04D67658D8"){throw "The imported FFmpeg signing key fingerprint is not the pinned official key"}
-& $gpg --homedir $gnupgHome --batch --verify $signature $archive
+& $gpg --homedir $gnupgHomePosix --batch --verify $signaturePosix $archivePosix
 if($LASTEXITCODE -ne 0){throw "FFmpeg source signature verification failed"}
 Copy-Item $key (Join-Path $root "external\ffmpeg-devel.asc") -Force
 $env:MSYS2_ROOT=$MSYS2Root

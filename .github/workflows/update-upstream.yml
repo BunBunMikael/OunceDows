@@ -91,5 +91,3 @@ jobs:
             - Proposed revision: ${{ steps.update.outputs.new_revision }}
 
             No changes are made to the upstream repository.
-          labels: |
-            upstream update

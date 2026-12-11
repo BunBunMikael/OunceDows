@@ -19,10 +19,16 @@ rm -rf "$FFMPEG_SRC" "$BUILD" "$PREFIX" "$OUT"
 mkdir -p "$FFMPEG_SRC" "$BUILD" "$PREFIX" "$OUT"
 GNUPGHOME="$(mktemp -d)"
 trap 'rm -rf "$GNUPGHOME"' EXIT
-gpg --homedir "$GNUPGHOME" --batch --import "$EXT/ffmpeg-devel.asc" >/dev/null 2>&1
-FINGERPRINTS="$(gpg --homedir "$GNUPGHOME" --batch --with-colons --fingerprint 2>/dev/null | awk -F: '$1 == "fpr" { print $10 }')"
-printf '%s\n' "$FINGERPRINTS" | grep -qx 'FCF986EA15E6E293A5644F10B4322F04D67658D'
+echo "build-ffmpeg: importing pinned FFmpeg signing key"
+gpg --homedir "$GNUPGHOME" --batch --import "$EXT/ffmpeg-devel.asc"
+FINGERPRINTS="$(gpg --homedir "$GNUPGHOME" --batch --with-colons --fingerprint | awk -F: '$1 == "fpr" { print $10 }')"
+if ! printf '%s\n' "$FINGERPRINTS" | grep -qx 'FCF986EA15E6E293A5644F10B4322F04D67658D'; then
+    echo "build-ffmpeg: signing-key fingerprint mismatch; received: $FINGERPRINTS" >&2
+    exit 1
+fi
+echo "build-ffmpeg: verifying FFmpeg source archive signature"
 gpg --homedir "$GNUPGHOME" --batch --verify "$EXT/ffmpeg-$FFMPEG_VERSION.tar.xz.asc" "$EXT/ffmpeg-$FFMPEG_VERSION.tar.xz"
+echo "build-ffmpeg: extracting FFmpeg source"
 tar -xJf "$EXT/ffmpeg-$FFMPEG_VERSION.tar.xz" -C "$FFMPEG_SRC" --strip-components=1
 
 if [ -f "$EXT/libvpx-$VPX_COMMIT.tar.gz" ]; then

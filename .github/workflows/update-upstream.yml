@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 concurrency:
   group: upstream-ounce2nx-update
@@ -75,6 +76,7 @@ jobs:
 
       - name: Open or update the upstream update pull request
         if: steps.update.outputs.changed == 'true'
+        id: create-pr
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -91,3 +93,15 @@ jobs:
             - Proposed revision: ${{ steps.update.outputs.new_revision }}
 
             No changes are made to the upstream repository.
+
+      - name: Build the proposed upstream revision
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_BRANCH: ${{ steps.create-pr.outputs.pull-request-head-branch }}
+        run: |
+          if [ -z "$PR_BRANCH" ]; then
+            echo "The upstream update pull request did not return its head branch." >&2
+            exit 1
+          fi
+          gh workflow run windows-build.yml --ref "$PR_BRANCH"

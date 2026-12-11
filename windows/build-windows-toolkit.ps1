@@ -38,11 +38,8 @@ Push-Location $Source
 try {
  bash -lc './scripts/fetch-borealis.sh'
  if($LASTEXITCODE -ne 0){throw "Borealis checkout failed"}
- Push-Location (Join-Path $Source "external\borealis")
- try {
-  git submodule update --init --depth 1 library/lib/extern/SDL
-  if($LASTEXITCODE -ne 0){throw "Borealis SDL2 submodule checkout failed"}
- } finally {Pop-Location}
+ & (Join-Path $PSScriptRoot "prepare-borealis.ps1") -SourceRoot $Source
+ if($? -eq $false){throw "Borealis dependency checkout failed"}
 } finally {Pop-Location}
 # Build dependencies using this port's Windows adapters.
 & (Join-Path $PSScriptRoot "build-hacbrewpack.ps1") -SourceRoot $Source

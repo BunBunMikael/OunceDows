@@ -51,7 +51,7 @@ if(Test-Path $syncDir){
 & $bash -lc "pacman -Sy --noconfirm"
 if($LASTEXITCODE -ne 0){throw "Could not synchronize devkitPro package repositories"}
 
-& $bash -lc "pacman -S --needed --noconfirm switch-dev devkitA64 dkp-toolchain-vars libnx deko3d switch-tools switch-mesa switch-libdrm_nouveau switch-sdl2 switch-glm"
+& $bash -lc "pacman -S --needed --noconfirm switch-dev devkitA64 dkp-toolchain-vars libnx deko3d switch-tools switch-mesa switch-libdrm_nouveau switch-sdl2 switch-glm uam"
 if($LASTEXITCODE -ne 0){throw "Could not install the Switch development toolchain"}
 
 $env:DEVKITPRO=Join-Path $MSYS2Root "opt\devkitpro"
@@ -78,7 +78,7 @@ if($guardMatches.Count -eq 1){
 }
 
 $env:PATH="$(Join-Path $env:DEVKITPRO 'tools\bin');$(Join-Path $env:DEVKITA64 'bin');$env:PATH"
-$required=@("aarch64-none-elf-gcc","npdmtool","nacptool","elf2nro","elf2nso")
+$required=@("aarch64-none-elf-gcc","npdmtool","nacptool","elf2nro","elf2nso","uam")
 foreach($tool in $required){if(-not(Get-Command $tool -ErrorAction SilentlyContinue)){throw "Required devkitPro executable is missing after installation: $tool"}}
 if($env:GITHUB_ENV){
  $nl=[Environment]::NewLine

@@ -61,3 +61,10 @@ Do not distribute a build until it has completed on Windows and passed a clean
 Windows 10 test. The PE audit fails closed on unresolved non-system DLLs.
 A successful script parse or a successful individual component build does not
 prove the full workflow works.
+
+
+## Dependency completeness
+
+The Windows bootstrap installs the same Switch toolchain family used by the upstream release workflow, plus the explicit portlibs required by Borealis' Switch renderer. This includes `switch-glm` (the GLM headers used by Borealis' deko3d NanoVG renderer) and `uam` (the stock shader compiler used by the upstream shader build). The bootstrap verifies the expected executables and GLM header before compiling.
+
+Borealis is pinned by upstream's `scripts/fetch-borealis.sh`. The Windows build then runs `git submodule update --init --recursive` for that exact checkout, rather than initializing only SDL. This fetches every submodule recorded by Borealis (including SDL and GLFW) and fails if any submodule remains uninitialized or points at the wrong commit.

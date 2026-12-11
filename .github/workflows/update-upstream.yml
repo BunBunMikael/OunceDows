@@ -1,0 +1,95 @@
+name: Check upstream Ounce2NX updates
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 2"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-ounce2nx-update
+  cancel-in-progress: false
+
+jobs:
+  propose-upstream-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out OunceDows
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out the original upstream repository
+        uses: actions/checkout@v4
+        with:
+          repository: traumzip/Ounce2NX
+          path: upstream/Ounce2NX
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Update the pinned upstream revision
+        id: update
+        shell: pwsh
+        run: |
+          $workflowPath = ".github/workflows/windows-build.yml"
+          $content = Get-Content $workflowPath -Raw
+          $matches = [regex]::Matches($content, '(?m)^(\s*ref:\s*)([0-9a-f]{40})(\s*(?:#.*)?)$')
+          if ($matches.Count -ne 2) {
+            throw "Expected exactly two pinned upstream checkout refs in $workflowPath; found $($matches.Count). Refusing to modify an unexpected workflow."
+          }
+
+          $oldRevisions = @($matches | ForEach-Object { $_.Groups[2].Value } | Select-Object -Unique)
+          if ($oldRevisions.Count -ne 1) {
+            throw "The build workflow contains inconsistent upstream pins."
+          }
+
+          $newRevision = (git -C upstream/Ounce2NX rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $newRevision -notmatch '^[0-9a-f]{40}$') {
+            throw "Could not resolve the upstream Ounce2NX commit."
+          }
+
+          $oldRevision = $oldRevisions[0]
+          "old_revision=$oldRevision" >> $env:GITHUB_OUTPUT
+          "new_revision=$newRevision" >> $env:GITHUB_OUTPUT
+
+          if ($oldRevision -eq $newRevision) {
+            Write-Host "OunceDows already pins the latest upstream commit $newRevision."
+            "changed=false" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+
+          $updated = [regex]::Replace(
+            $content,
+            '(?m)^(\s*ref:\s*)[0-9a-f]{40}(\s*(?:#.*)?)$',
+            [System.Text.RegularExpressions.MatchEvaluator]{
+              param($match)
+              return $match.Groups[1].Value + $newRevision + $match.Groups[2].Value
+            }
+          )
+          Set-Content -Path $workflowPath -Value $updated -NoNewline -Encoding utf8
+          "changed=true" >> $env:GITHUB_OUTPUT
+          Write-Host "Proposing upstream update: $oldRevision -> $newRevision"
+
+      - name: Open or update the upstream update pull request
+        if: steps.update.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "Update pinned Ounce2NX upstream revision"
+          branch: automation/update-upstream-ounce2nx
+          delete-branch: true
+          title: "Update pinned Ounce2NX upstream revision"
+          body: |
+            This automated update points the Windows build at the latest commit on the original `traumzip/Ounce2NX` default branch.
+
+            The Windows build workflow runs against this pull request so compatibility and packaging can be checked before merging.
+
+            - Previous revision: ${{ steps.update.outputs.old_revision }}
+            - Proposed revision: ${{ steps.update.outputs.new_revision }}
+
+            No changes are made to the upstream repository.
+          labels: |
+            upstream update

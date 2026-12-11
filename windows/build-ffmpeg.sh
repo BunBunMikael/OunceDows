@@ -11,7 +11,7 @@ BUILD="$EXT/ffmpeg-build"
 PREFIX="$EXT/ffmpeg-stage"
 OUT="$EXT/ffmpeg"
 
-for tool in git make gcc yasm pkg-config tar gpg; do
+for tool in git make gcc yasm nasm pkg-config tar gpg; do
     command -v "$tool" >/dev/null 2>&1 || { echo "build-ffmpeg: missing $tool" >&2; exit 1; }
 done
 

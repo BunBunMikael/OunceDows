@@ -51,10 +51,12 @@ if(Test-Path $syncDir){
 & $bash -lc "pacman -Sy --noconfirm"
 if($LASTEXITCODE -ne 0){throw "Could not synchronize devkitPro package repositories"}
 
-& $bash -lc "pacman -S --needed --noconfirm switch-dev devkitA64 dkp-toolchain-vars libnx deko3d switch-tools switch-mesa switch-libdrm_nouveau switch-sdl2"
+& $bash -lc "pacman -S --needed --noconfirm switch-dev devkitA64 dkp-toolchain-vars libnx deko3d switch-tools switch-mesa switch-libdrm_nouveau switch-sdl2 switch-glm"
 if($LASTEXITCODE -ne 0){throw "Could not install the Switch development toolchain"}
 
 $env:DEVKITPRO=Join-Path $MSYS2Root "opt\devkitpro"
+$glmHeader=Join-Path $MSYS2Root "opt\devkitpro\portlibs\switch\include\glm\vec2.hpp"
+if(-not(Test-Path $glmHeader)){throw "switch-glm package did not install the required GLM headers: $glmHeader"}
 $env:DEVKITA64=Join-Path $env:DEVKITPRO "devkitA64"
 
 # devkitPro's CMake package rejects every native Windows CMake process via

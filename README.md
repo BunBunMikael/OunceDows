@@ -14,6 +14,20 @@ Native Windows x64 port and portable distribution work for the original
   subject to each component's license.
 - The original upstream repository is read-only. All port work belongs here.
 
+## Updating upstream Ounce2NX
+
+The **Check upstream Ounce2NX updates** workflow checks the original upstream
+default branch every Tuesday and can also be started manually from the Actions
+tab. When it finds a newer commit, it updates both pinned checkout references
+in the Windows build workflow and opens or refreshes a pull request.
+
+The pull request runs the Windows build workflow, including the full native
+build and artifact upload. Review the result and merge the pull request to
+adopt that upstream revision. The merge then triggers the normal build on
+main; the resulting distribution is available in that run's artifacts.
+The updater never writes to the upstream repository and does not automatically
+merge upstream changes.
+
 ## Current state
 
 This repository is the port workspace. The Windows port is not yet complete,

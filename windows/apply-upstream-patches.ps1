@@ -3,6 +3,26 @@ param([string]$SourceRoot=(Join-Path $PSScriptRoot "..\work\Ounce2NX"))
 $ErrorActionPreference="Stop"
 Set-StrictMode -Version Latest
 $root=(Resolve-Path $SourceRoot).Path
+
+# SDL's main-to-SDL_main macro is needed by the desktop entry point, but this
+# translation unit also has a Columns::main view member. Keep SDL's event API
+# while disabling only the entry-point rename in desk.cpp.
+$desk=Join-Path $root "src\\gui\\desk.cpp"
+$d=Get-Content $desk -Raw
+$oldSdlInclude='#include <SDL2/SDL.h>'
+$newSdlInclude=@'
+#include <SDL2/SDL.h>
+#ifdef main
+#undef main
+#endif
+'@
+if($d.Contains($oldSdlInclude) -and -not $d.Contains("#undef main")){
+    $d=$d.Replace($oldSdlInclude,$newSdlInclude.TrimEnd())
+    [IO.File]::WriteAllText($desk,$d,(New-Object System.Text.UTF8Encoding($false)))
+}
+elseif(-not $d.Contains("#undef main")){
+    throw "Could not locate SDL include in src/gui/desk.cpp for main macro compatibility patch"
+}
 $make=Join-Path $root "app\Makefile"
 $m=Get-Content $make -Raw
 $old='ifneq ($(wildcard $(abspath $(TOPDIR)/../external/bin/o2n-uam)),)'

@@ -21,9 +21,9 @@ default branch every Tuesday and can also be started manually from the Actions
 tab. When it finds a newer commit, it updates both pinned checkout references
 in the Windows build workflow and opens or refreshes a pull request.
 
-The pull request runs the Windows build workflow, including the full native
-build and artifact upload. Review the result and merge the pull request to
-adopt that upstream revision. The merge then triggers the normal build on
+The updater dispatches the Windows build workflow against the proposed pull
+request branch, including the full native build and artifact upload. Review
+the build run and merge the pull request to adopt that upstream revision. The merge then triggers the normal build on
 main; the resulting distribution is available in that run's artifacts.
 The updater never writes to the upstream repository and does not automatically
 merge upstream changes.

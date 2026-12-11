@@ -4,6 +4,14 @@ concurrency:
   cancel-in-progress: true
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows-build.yml'
+      - 'README.md'
+      - 'PORTING.md'
+      - 'WINDOWS-PORT-STATUS.md'
   push:
     branches: [main]
     paths:

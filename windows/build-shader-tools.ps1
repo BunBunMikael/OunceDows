@@ -52,3 +52,17 @@ $args=@("publish",(Join-Path $root "tools\shaders\xlate\o2n_xlate.csproj"),"-c",
 dotnet @args
 if($LASTEXITCODE -ne 0){throw ".NET win-x64 self-contained publish failed"}
 if(-not(Test-Path (Join-Path $xlateDir "coreclr.dll"))){throw "Self-contained .NET runtime missing coreclr.dll"}
+
+# The self-contained publish output omits the SDK's legal notices. Carry the
+# official notices from the installed .NET SDK alongside the bundled runtime.
+$dotnetExe=(Get-Command dotnet -ErrorAction Stop).Source
+$dotnetRoot=Split-Path $dotnetExe -Parent
+$licenseSource=Join-Path $dotnetRoot "LICENSE.txt"
+$noticesSource=Join-Path $dotnetRoot "ThirdPartyNotices.txt"
+if(-not(Test-Path $licenseSource)){throw "Installed .NET SDK LICENSE.txt missing: $licenseSource"}
+if(-not(Test-Path $noticesSource)){throw "Installed .NET SDK ThirdPartyNotices.txt missing: $noticesSource"}
+$licenseDir=Join-Path $xlateDir "licenses"
+New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
+Copy-Item $licenseSource (Join-Path $licenseDir "dotnet-LICENSE.txt") -Force
+Copy-Item $noticesSource (Join-Path $licenseDir "dotnet-ThirdPartyNotices.txt") -Force
+

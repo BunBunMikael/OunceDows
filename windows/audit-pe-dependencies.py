@@ -44,6 +44,18 @@ def pe_candidates(root: Path) -> list[Path]:
     return sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in suffixes)
 
 
+def is_bundled_python_runtime(name: str, bundled_names: set[str]) -> bool:
+    """Recognize CPython DLLs shipped beside the embedded python.exe.
+
+    CPython loads pythonXY.dll from its own directory before importing .pyd
+    extensions. Windows then resolves those extensions' imports against the
+    already-loaded module; copying another DLL beside every extension is
+    unnecessary and bloats the portable payload.
+    """
+    return bool(re.fullmatch(r"python\d+\.dll", name, re.I)
+                and name.casefold() in bundled_names)
+
+
 def sha(path: Path) -> str:
     h=hashlib.sha256()
     with path.open("rb") as f:
@@ -60,6 +72,7 @@ def main() -> int:
     root=a.root.resolve()
     roots=[p.resolve() for p in a.search]
     queue=pe_candidates(root)
+    bundled_names={p.name.casefold() for p in queue}
     seen=set(); records=[]; missing=[]
     while queue:
         binary=queue.pop(0).resolve()
@@ -67,6 +80,7 @@ def main() -> int:
         seen.add(binary)
         for name in imports(binary,a.objdump):
             if is_windows_system(name): continue
+            if is_bundled_python_runtime(name, bundled_names): continue
             local=binary.parent/name
             found=local if local.is_file() else next((p/name for p in roots if (p/name).is_file()),None)
             if found is None:

@@ -102,4 +102,22 @@ elseif(-not $l.Contains('clretwrc\.|mscorrc\.|msquic\.')){
     throw "Could not update the pinned upstream .NET runtime license inventory"
 }
 
+# os.sync() is available on Unix but not in Windows CPython. Preserve the
+# WSL durability flush where supported; native Windows builds skip this
+# Unix-only call because the packer has already closed its output files.
+$enginePy=Join-Path $root "tools\\engine\\o2n_engine.py"
+$py=Get-Content $enginePy -Raw
+$oldSync='    os.sync()  # on the disk before a push: WSL can stop right after the app closes'
+$newSync=@'
+    if hasattr(os, "sync"):
+        os.sync()  # on the disk before a push: WSL can stop right after the app closes
+'@
+if($py.Contains($oldSync)){
+    $py=$py.Replace($oldSync,$newSync.TrimEnd())
+    [IO.File]::WriteAllText($enginePy,$py,(New-Object System.Text.UTF8Encoding($false)))
+}
+elseif(-not $py.Contains('if hasattr(os, "sync"):')){
+    throw "Could not locate Unix-only os.sync() call in tools/engine/o2n_engine.py"
+}
+
 Write-Host "Applied Windows compatibility and .NET runtime license-inventory patches to pinned upstream."

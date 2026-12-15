@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: traumzip/Ounce2NX
-          ref: 77a4656bf421d44cf13c8f24621562aef30b97c2
+          ref: 472bae88f3b8a8c6c92d10a22a0254917e63c1ae
           path: work/Ounce2NX
       - name: Apply Windows patches to pinned upstream
         shell: pwsh
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: traumzip/Ounce2NX
-          ref: 77a4656bf421d44cf13c8f24621562aef30b97c2
+          ref: 472bae88f3b8a8c6c92d10a22a0254917e63c1ae
           path: work/Ounce2NX
       - uses: msys2/setup-msys2@v2
         id: msys2

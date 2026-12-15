@@ -37,14 +37,16 @@ def main():
  stage.mkdir(parents=True)
  def cp(src,rel):
   dst=stage/rel; dst.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(src,dst)
- # Reuse upstream's own NSO inspection to reject a runtime built with stock uam.
- upstream_packer=root/"scripts/build-toolkit.py"
- spec=importlib.util.spec_from_file_location("o2n_upstream_toolkit",upstream_packer)
- if spec is None or spec.loader is None: raise SystemExit("could not load upstream toolkit validation")
+ # Reuse the upstream NSO parser directly. In v0.1.5 it lives in
+ # scripts/o2n_nso.py; build-toolkit.py imports it as a module and no longer
+ # exports nso_segments or STOCK_UAM_TEXT itself.
+ nso_module=root/"scripts/o2n_nso.py"
+ spec=importlib.util.spec_from_file_location("o2n_nso",nso_module)
+ if spec is None or spec.loader is None: raise SystemExit("could not load upstream NSO inspection module")
  upstream=importlib.util.module_from_spec(spec); spec.loader.exec_module(upstream)
- try: nso=upstream.nso_segments(root/"build/o2n-game.nso")
+ try: stock_uam=upstream.built_with_stock_uam(root/"build/o2n-game.nso")
  except Exception as e: raise SystemExit(f"could not inspect Switch runtime NSO: {e}")
- if upstream.STOCK_UAM_TEXT in nso:
+ if stock_uam:
   raise SystemExit("Switch runtime was built with stock uam; rebuild after the Windows uam patch before packaging")
  for rel,p in required: cp(p,rel)
  for p in xlate.rglob("*"):

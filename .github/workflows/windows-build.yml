@@ -41,6 +41,8 @@ jobs:
         run: |
           .\windows\apply-upstream-patches.ps1 -SourceRoot work\Ounce2NX
           if (-not $?) { throw "Windows patch application failed" }
+          $builder = Get-Content windows/build-windows-toolkit.ps1 -Raw
+          if (-not $builder.Contains("472bae88f3b8a8c6c92d10a22a0254917e63c1ae")) { throw "Windows toolkit builder pin does not match the workflow upstream revision" }
           $make = Get-Content work\Ounce2NX\app\Makefile -Raw
           if (-not $make.Contains("o2n-uam.exe")) { throw "Windows uam detection patch is missing" }
           $shader = Get-Content work\Ounce2NX\scripts\build-shader-tools.sh -Raw

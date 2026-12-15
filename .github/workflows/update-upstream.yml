@@ -39,14 +39,24 @@ jobs:
           $builderPath = "windows/build-windows-toolkit.ps1"
           $content = Get-Content $workflowPath -Raw
           $builderContent = Get-Content $builderPath -Raw
-          $builderMatches = [regex]::Matches($builderContent, '(?m)^\$pin="([0-9a-f]{40})"          $matches = [regex]::Matches($content, '(?m)^(\s*ref:\s*)([0-9a-f]{40})(\s*(?:#.*)?)$')
+
+          $matches = [regex]::Matches($content, '(?m)^(\s*ref:\s*)([0-9a-f]{40})(\s*(?:#.*)?)$')
           if ($matches.Count -ne 2) {
             throw "Expected exactly two pinned upstream checkout refs in $workflowPath; found $($matches.Count). Refusing to modify an unexpected workflow."
+          }
+
+          $builderMatches = [regex]::Matches($builderContent, '(?m)^\$pin="([0-9a-f]{40})"$')
+          if ($builderMatches.Count -ne 1) {
+            throw "Expected exactly one pinned upstream revision in $builderPath; found $($builderMatches.Count). Refusing to modify an unexpected builder."
           }
 
           $oldRevisions = @($matches | ForEach-Object { $_.Groups[2].Value } | Select-Object -Unique)
           if ($oldRevisions.Count -ne 1) {
             throw "The build workflow contains inconsistent upstream pins."
+          }
+          $oldRevision = $oldRevisions[0]
+          if ($builderMatches[0].Groups[1].Value -ne $oldRevision) {
+            throw "The workflow and toolkit builder contain inconsistent upstream pins."
           }
 
           $newRevision = (git -C upstream/Ounce2NX rev-parse HEAD).Trim()
@@ -54,10 +64,6 @@ jobs:
             throw "Could not resolve the upstream Ounce2NX commit."
           }
 
-          $oldRevision = $oldRevisions[0]
-          if ($builderMatches[0].Groups[1].Value -ne $oldRevision) {
-            throw "The workflow and toolkit builder contain inconsistent upstream pins."
-          }
           "old_revision=$oldRevision" >> $env:GITHUB_OUTPUT
           "new_revision=$newRevision" >> $env:GITHUB_OUTPUT
 
@@ -83,80 +89,9 @@ jobs:
               return $match.Groups[1].Value + $newRevision + $match.Groups[2].Value
             }
           )
+
           Set-Content -Path $workflowPath -Value $updated -NoNewline -Encoding utf8
           Set-Content -Path $builderPath -Value $updatedBuilder -NoNewline -Encoding utf8
-          "changed=true" >> $env:GITHUB_OUTPUT
-          Write-Host "Proposing upstream update: $oldRevision -> $newRevision"
-
-      - name: Open or update the upstream update pull request
-        if: steps.update.outputs.changed == 'true'
-        id: create-pr
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: "Update pinned Ounce2NX upstream revision"
-          branch: automation/update-upstream-ounce2nx
-          delete-branch: true
-          title: "Update pinned Ounce2NX upstream revision"
-          body: |
-            This automated update points the Windows build at the latest commit on the original `traumzip/Ounce2NX` default branch.
-
-            The Windows build workflow runs against this pull request so compatibility and packaging can be checked before merging.
-
-            - Previous revision: ${{ steps.update.outputs.old_revision }}
-            - Proposed revision: ${{ steps.update.outputs.new_revision }}
-
-            No changes are made to the upstream repository.
-
-      - name: Build the proposed upstream revision
-        if: steps.update.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_BRANCH: ${{ steps.create-pr.outputs.pull-request-head-branch }}
-        run: |
-          if [ -z "$PR_BRANCH" ]; then
-            echo "The upstream update pull request did not return its head branch." >&2
-            exit 1
-          fi
-          gh workflow run windows-build.yml --ref "$PR_BRANCH"
-)
-          if ($builderMatches.Count -ne 1) {
-            throw "Expected exactly one pinned upstream revision in $builderPath; found $($builderMatches.Count). Refusing to modify an unexpected builder."
-          }
-          $matches = [regex]::Matches($content, '(?m)^(\s*ref:\s*)([0-9a-f]{40})(\s*(?:#.*)?)$')
-          if ($matches.Count -ne 2) {
-            throw "Expected exactly two pinned upstream checkout refs in $workflowPath; found $($matches.Count). Refusing to modify an unexpected workflow."
-          }
-
-          $oldRevisions = @($matches | ForEach-Object { $_.Groups[2].Value } | Select-Object -Unique)
-          if ($oldRevisions.Count -ne 1) {
-            throw "The build workflow contains inconsistent upstream pins."
-          }
-
-          $newRevision = (git -C upstream/Ounce2NX rev-parse HEAD).Trim()
-          if ($LASTEXITCODE -ne 0 -or $newRevision -notmatch '^[0-9a-f]{40}$') {
-            throw "Could not resolve the upstream Ounce2NX commit."
-          }
-
-          $oldRevision = $oldRevisions[0]
-          "old_revision=$oldRevision" >> $env:GITHUB_OUTPUT
-          "new_revision=$newRevision" >> $env:GITHUB_OUTPUT
-
-          if ($oldRevision -eq $newRevision) {
-            Write-Host "OunceDows already pins the latest upstream commit $newRevision."
-            "changed=false" >> $env:GITHUB_OUTPUT
-            exit 0
-          }
-
-          $updated = [regex]::Replace(
-            $content,
-            '(?m)^(\s*ref:\s*)[0-9a-f]{40}(\s*(?:#.*)?)$',
-            [System.Text.RegularExpressions.MatchEvaluator]{
-              param($match)
-              return $match.Groups[1].Value + $newRevision + $match.Groups[2].Value
-            }
-          )
-          Set-Content -Path $workflowPath -Value $updated -NoNewline -Encoding utf8
           "changed=true" >> $env:GITHUB_OUTPUT
           Write-Host "Proposing upstream update: $oldRevision -> $newRevision"
 

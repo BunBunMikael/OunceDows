@@ -93,6 +93,7 @@ jobs:
             tar
             xz
             gnupg
+            perl
             cmake
             bison
             flex

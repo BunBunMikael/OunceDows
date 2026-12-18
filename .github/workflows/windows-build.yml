@@ -49,6 +49,13 @@ jobs:
           foreach ($marker in @("UAM_OUTPUT=", "rid=win-x64", "Scripts/python.exe")) {
             if (-not $shader.Contains($marker)) { throw "Missing upstream patch marker: $marker" }
           }
+          $unguarded = foreach ($f in Get-ChildItem work\Ounce2NX\tools, work\Ounce2NX\scripts -Recurse -Filter *.py) {
+            $lines = Get-Content $f.FullName
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($lines[$i] -match '^\s*os\.sync\(\)' -and ($i -eq 0 -or $lines[$i-1] -notmatch 'hasattr\(os, "sync"\):\s*$')) { "$($f.Name):$($i+1)" }
+            }
+          }
+          if ($unguarded) { throw "Unguarded Unix-only os.sync() remains: $($unguarded -join ', ')" }
       - name: Validate Python tooling
         shell: pwsh
         run: |

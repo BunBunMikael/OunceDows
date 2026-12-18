@@ -120,4 +120,39 @@ elseif(-not $py.Contains('if hasattr(os, "sync"):')){
     throw "Could not locate Unix-only os.sync() call in tools/engine/o2n_engine.py"
 }
 
+# The same call is also made at the end of the shader build
+# (tools/shaders/o2n_shbuild.py) and could appear anywhere else upstream adds
+# it, so guard every unguarded os.sync() line in the Python tools and scripts.
+function Protect-OsSync([string]$path){
+    $text=[IO.File]::ReadAllText($path)
+    if(-not $text.Contains("os.sync()")){return $false}
+    $newline=if($text.Contains("`r`n")){"`r`n"}else{"`n"}
+    $out=New-Object System.Collections.Generic.List[string]
+    $changed=$false
+    foreach($line in [regex]::Split($text,"`r?`n")){
+        $m=[regex]::Match($line,'^(\s*)os\.sync\(\)(.*)$')
+        $guarded=($out.Count -gt 0) -and ($out[$out.Count-1] -match 'hasattr\(os, "sync"\):\s*$')
+        if($m.Success -and -not $guarded){
+            $indent=$m.Groups[1].Value
+            $out.Add($indent+'if hasattr(os, "sync"):')
+            $out.Add($indent+'    os.sync()'+$m.Groups[2].Value)
+            $changed=$true
+        }else{
+            $out.Add($line)
+        }
+    }
+    if($changed){
+        [IO.File]::WriteAllText($path,($out -join $newline),(New-Object System.Text.UTF8Encoding($false)))
+    }
+    return $changed
+}
+foreach($sub in @("tools","scripts")){
+    $dir=Join-Path $root $sub
+    if(Test-Path $dir){
+        foreach($f in Get-ChildItem $dir -Recurse -Filter "*.py" -File){
+            if(Protect-OsSync $f.FullName){Write-Host "Guarded os.sync() in $($f.FullName.Substring($root.Length+1))"}
+        }
+    }
+}
+
 Write-Host "Applied Windows compatibility and .NET runtime license-inventory patches to pinned upstream."

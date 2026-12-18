@@ -37,9 +37,9 @@ def main():
  stage.mkdir(parents=True)
  def cp(src,rel):
   dst=stage/rel; dst.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(src,dst)
- # Reuse the upstream NSO parser directly. In v0.1.5 it lives in
- # scripts/o2n_nso.py; build-toolkit.py imports it as a module and no longer
- # exports nso_segments or STOCK_UAM_TEXT itself.
+ # Reuse the upstream NSO parser directly. Since v0.1.5 (unchanged in v0.1.6)
+ # it lives in scripts/o2n_nso.py; build-toolkit.py imports it as a module and
+ # no longer exports nso_segments or STOCK_UAM_TEXT itself.
  nso_module=root/"scripts/o2n_nso.py"
  spec=importlib.util.spec_from_file_location("o2n_nso",nso_module)
  if spec is None or spec.loader is None: raise SystemExit("could not load upstream NSO inspection module")

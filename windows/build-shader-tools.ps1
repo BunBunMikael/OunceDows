@@ -48,7 +48,13 @@ if($LASTEXITCODE -ne 0){throw "uam build failed"}
 Copy-Item (Join-Path $uam "build\uam.exe") (Join-Path $binDir "o2n-uam.exe") -Force
 [IO.File]::WriteAllText((Join-Path $binDir "o2n-uam.exe.stamp"),$patch,(New-Object System.Text.UTF8Encoding($false)))
 if($UamOnly){return}
-$args=@("publish",(Join-Path $root "tools\shaders\xlate\o2n_xlate.csproj"),"-c","Release","-r","win-x64","--self-contained","true","-o",$xlateDir,"-p:InvariantGlobalization=true","-p:UseAppHost=true","-p:IncludeSourceRevisionInInformationalVersion=false","-nodeReuse:false","-p:UseSharedCompilation=false")
+# Ounce2NX 0.1.6 builds the translator identically from any folder: the
+# folder's path is mapped to one name (the assembly holds its .pdb's path, and
+# the regex generator names types after a hash of its file's path), and source
+# link is off (it would write the repository address and commit into the .pdb,
+# whose checksum the .dll carries). Mirror upstream's scripts/build-shader-tools.sh.
+if($root -match '[,;=]'){throw "The translator build maps the path of $root, which may not hold , ; or ="}
+$args=@("publish",(Join-Path $root "tools\shaders\xlate\o2n_xlate.csproj"),"-c","Release","-r","win-x64","--self-contained","true","-o",$xlateDir,"-p:InvariantGlobalization=true","-p:UseAppHost=true","-p:IncludeSourceRevisionInInformationalVersion=false","-p:PathMap=$root=/o2n","-p:EnableSourceLink=false","-p:EmbedUntrackedSources=false","-nodeReuse:false","-p:UseSharedCompilation=false")
 dotnet @args
 if($LASTEXITCODE -ne 0){throw ".NET win-x64 self-contained publish failed"}
 if(-not(Test-Path (Join-Path $xlateDir "coreclr.dll"))){throw "Self-contained .NET runtime missing coreclr.dll"}

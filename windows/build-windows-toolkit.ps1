@@ -28,7 +28,7 @@ if(-not(Test-Path (Join-Path $Source ".git"))){
  New-Item -ItemType Directory -Force (Split-Path $Source) | Out-Null
  git clone https://github.com/traumzip/Ounce2NX.git $Source
 }
-$pin="472bae88f3b8a8c6c92d10a22a0254917e63c1ae"
+$pin="d42c9c46c54e927bdc6679576cc318cc84638acb"
 git -C $Source fetch --quiet origin $pin
 git -C $Source checkout --quiet --detach $pin
 if((git -C $Source rev-parse HEAD).Trim() -ne $pin){throw "Upstream source pin mismatch"}

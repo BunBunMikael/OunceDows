@@ -1,6 +1,14 @@
 # OunceDows Windows port status
 
-Last updated: 2026-12-10
+Last updated: 2026-12-18
+
+## Upstream version
+
+The build is pinned to Ounce2NX v0.1.6 (`d42c9c46c54e927bdc6679576cc318cc84638acb`, "Version 0.1.6: experimental Mewgenics, Pokopia 3.0.0, DLC support"). Moving the pin from v0.1.5 required these Windows-side changes:
+
+- Pin updated in `windows/build-windows-toolkit.ps1` and both checkouts in `.github/workflows/windows-build.yml`.
+- `windows/build-shader-tools.ps1` now publishes the shader translator with the path-mapping and no-source-link flags that upstream 0.1.6 added to `scripts/build-shader-tools.sh`.
+- Checked against the 0.1.6 source: every anchor used by `windows/apply-upstream-patches.ps1` still exists, the 0.1.6 uam patch applies cleanly to the pinned uam commit, `scripts/o2n_nso.py` (used by `package-toolkit.py`) is unchanged, and the pinned Borealis, hacBrewPack, Mbed TLS and Python package versions are unchanged. A native Windows build of 0.1.6 has not been run.
 
 ## Scope and source policy
 

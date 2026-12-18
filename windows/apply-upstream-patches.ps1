@@ -155,4 +155,24 @@ foreach($sub in @("tools","scripts")){
     }
 }
 
+# The Windows toolkit ships the shader compiler as external/bin/o2n-uam.exe.
+# The engine's setup check accepts both names, but the shader builder (which
+# stops with "uam not found") and two engine helpers build the path without
+# the extension. Add it on Windows.
+$uamPattern='(os\.path\.join\((?:REPO|ROOT), "external", "bin", "o2n-uam")\)'
+$uamExpect=@{"tools\\engine\\o2n_engine.py"=3;"tools\\shaders\\o2n_shbuild.py"=1}
+foreach($rel in $uamExpect.Keys){
+    $file=Join-Path $root $rel
+    $text=[IO.File]::ReadAllText($file)
+    $found=[regex]::Matches($text,$uamPattern).Count
+    if($found -gt 0){
+        $text=[regex]::Replace($text,$uamPattern,'$1 + (".exe" if os.name == "nt" else ""))')
+        [IO.File]::WriteAllText($file,$text,(New-Object System.Text.UTF8Encoding($false)))
+    }
+    $patched=[regex]::Matches($text,[regex]::Escape('"o2n-uam" + (".exe" if os.name == "nt" else "")')).Count
+    if($patched -lt $uamExpect[$rel]){
+        throw "Could not make the o2n-uam path Windows-aware in $rel (patched $patched, expected $($uamExpect[$rel]))"
+    }
+}
+
 Write-Host "Applied Windows compatibility and .NET runtime license-inventory patches to pinned upstream."

@@ -56,6 +56,9 @@ jobs:
             }
           }
           if ($unguarded) { throw "Unguarded Unix-only os.sync() remains: $($unguarded -join ', ')" }
+          $shpack = Get-Content work\\Ounce2NX\\tools\\host\\o2n_shpack.py -Raw
+          if (-not $shpack.Contains('dk, meta = p.rsplit(":", 1)')) { throw "Shader packer does not safely parse Windows drive-letter paths" }
+          if ($shpack.Contains('dk, meta = p.split(":", 1)')) { throw "Unix-only shader packer path parsing remains" }
           $shbuild = Get-Content work\Ounce2NX\tools\shaders\o2n_shbuild.py -Raw
           if (-not $shbuild.Contains('"o2n-uam" + (".exe" if os.name == "nt" else "")')) { throw "Shader builder still looks for o2n-uam without .exe" }
           if ([regex]::Matches((Get-Content work\Ounce2NX\tools\engine\o2n_engine.py -Raw), [regex]::Escape('"o2n-uam" + (".exe" if os.name == "nt" else "")')).Count -lt 3) { throw "Engine helpers still look for o2n-uam without .exe" }

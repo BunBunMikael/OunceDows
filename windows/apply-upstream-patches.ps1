@@ -183,7 +183,7 @@ $sp=Get-Content $shpack -Raw
 $oldPair='dk, meta = p.split(":", 1)'
 $oldRsplit='dk, meta = p.rsplit(":", 1)'
 $newPair=@'
-        pair = re.match(r"^(.*):([A-Za-z]:[\\/].*)$", p)
+pair = re.match(r"^(.*):([A-Za-z]:[\\/].*)$", p)
         if pair:
             dk, meta = pair.groups()
         else:

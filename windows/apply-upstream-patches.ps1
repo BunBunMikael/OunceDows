@@ -175,4 +175,19 @@ foreach($rel in $uamExpect.Keys){
     }
 }
 
+# o2n_shpack.py encodes each input pair as <dksh dir>:<metadata dir>.
+# On Windows both absolute paths contain a drive-letter colon, so split on
+# the final separator rather than the first one.
+$shpack=Join-Path $root "tools\\host\\o2n_shpack.py"
+$sp=Get-Content $shpack -Raw
+$oldPair='dk, meta = p.split(":", 1)'
+$newPair='dk, meta = p.rsplit(":", 1)'
+if($sp.Contains($oldPair)){
+    $sp=$sp.Replace($oldPair,$newPair)
+    [IO.File]::WriteAllText($shpack,$sp,(New-Object System.Text.UTF8Encoding($false)))
+}
+elseif(-not $sp.Contains($newPair)){
+    throw "Could not make o2n_shpack.py parse Windows drive-letter paths"
+}
+
 Write-Host "Applied Windows compatibility and .NET runtime license-inventory patches to pinned upstream."

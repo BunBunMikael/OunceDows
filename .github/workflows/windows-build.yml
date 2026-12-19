@@ -57,8 +57,10 @@ jobs:
           }
           if ($unguarded) { throw "Unguarded Unix-only os.sync() remains: $($unguarded -join ', ')" }
           $shpack = Get-Content work\\Ounce2NX\\tools\\host\\o2n_shpack.py -Raw
-          if (-not $shpack.Contains('dk, meta = p.rsplit(":", 1)')) { throw "Shader packer does not safely parse Windows drive-letter paths" }
-          if ($shpack.Contains('dk, meta = p.split(":", 1)')) { throw "Unix-only shader packer path parsing remains" }
+          if (-not $shpack.Contains('pair = re.match(r"^(.*):([A-Za-z]:[\\/].*)$", p)')) { throw "Shader packer does not recognize the separator before the second Windows drive prefix" }
+          if ($shpack.Contains('dk, meta = p.rsplit(":", 1)')) { throw "Incorrect rsplit-based shader packer path parsing remains" }
+          if (-not $shpack.Contains('dk, meta = p.split(":", 1)')) { throw "Unix shader packer path fallback is missing" }
+          python -c 'import re; p=r"C:\\shader\\dksh:C:\\shader\\glsl"; m=re.match(r"^(.*):([A-Za-z]:[\\/].*)$",p); assert m and m.groups()==(r"C:\\shader\\dksh",r"C:\\shader\\glsl"), (m.groups() if m else None); print("Windows shader pair parsing passed")'
           $shbuild = Get-Content work\Ounce2NX\tools\shaders\o2n_shbuild.py -Raw
           if (-not $shbuild.Contains('"o2n-uam" + (".exe" if os.name == "nt" else "")')) { throw "Shader builder still looks for o2n-uam without .exe" }
           if ([regex]::Matches((Get-Content work\Ounce2NX\tools\engine\o2n_engine.py -Raw), [regex]::Escape('"o2n-uam" + (".exe" if os.name == "nt" else "")')).Count -lt 3) { throw "Engine helpers still look for o2n-uam without .exe" }

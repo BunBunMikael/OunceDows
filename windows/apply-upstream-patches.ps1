@@ -176,18 +176,31 @@ foreach($rel in $uamExpect.Keys){
 }
 
 # o2n_shpack.py encodes each input pair as <dksh dir>:<metadata dir>.
-# On Windows both absolute paths contain a drive-letter colon, so split on
-# the final separator rather than the first one.
+# On Windows, split at the colon immediately before the second drive prefix.
+# rsplit() is incorrect because it splits at the metadata path drive colon.
 $shpack=Join-Path $root "tools\\host\\o2n_shpack.py"
 $sp=Get-Content $shpack -Raw
 $oldPair='dk, meta = p.split(":", 1)'
-$newPair='dk, meta = p.rsplit(":", 1)'
+$oldRsplit='dk, meta = p.rsplit(":", 1)'
+$newPair=@'
+        pair = re.match(r"^(.*):([A-Za-z]:[\\/].*)$", p)
+        if pair:
+            dk, meta = pair.groups()
+        else:
+            dk, meta = p.split(":", 1)
+'@
 if($sp.Contains($oldPair)){
-    $sp=$sp.Replace($oldPair,$newPair)
-    [IO.File]::WriteAllText($shpack,$sp,(New-Object System.Text.UTF8Encoding($false)))
+    $sp=$sp.Replace($oldPair,$newPair.TrimEnd())
 }
-elseif(-not $sp.Contains($newPair)){
+elseif($sp.Contains($oldRsplit)){
+    $sp=$sp.Replace($oldRsplit,$newPair.TrimEnd())
+}
+elseif(-not $sp.Contains('pair = re.match(r"^(.*):([A-Za-z]:[\\/].*)$", p)')){
     throw "Could not make o2n_shpack.py parse Windows drive-letter paths"
 }
+if(-not $sp.Contains("import re")){
+    $sp=$sp.Replace("import os" + [Environment]::NewLine, "import os" + [Environment]::NewLine + "import re" + [Environment]::NewLine)
+}
+[IO.File]::WriteAllText($shpack,$sp,(New-Object System.Text.UTF8Encoding($false)))
 
 Write-Host "Applied Windows compatibility and .NET runtime license-inventory patches to pinned upstream."
